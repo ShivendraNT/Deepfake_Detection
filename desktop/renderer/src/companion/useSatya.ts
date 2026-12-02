@@ -494,7 +494,10 @@ export function useSatya(options: SatyaOptions = {}): SatyaController {
           else emote('shake')
           return
         case 'call.stopped':
-          if (before.callId) {
+          if (before.callId && before.card?.kind === 'alert' && !before.dismissed) {
+            // The alert is the point of the call: keep it (and its Verify button) on screen.
+            say('quip.call_over')
+          } else if (before.callId) {
             dispatch({
               type: 'SHOW_CARD',
               card: {

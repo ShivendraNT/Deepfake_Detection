@@ -44,6 +44,9 @@ class Settings:
     # call back, 1930), "business" (OOB-Confirm with the approver), or "auto" (personal when
     # the employee directory has nobody to ask).
     profile: str = field(default_factory=lambda: _env("SATYAPAN_PROFILE", "auto"))
+    # The sample cases in data/demo/cases (judge kit, benchmarks). The desktop app starts with a
+    # clean desk (SATYAPAN_SAMPLE_CASES=off) so the Notebook shows only what really happened.
+    sample_cases: bool = field(default_factory=lambda: _env("SATYAPAN_SAMPLE_CASES", "on") != "off")
     voice_thresholds_path: Path = field(
         default_factory=lambda: Path(
             _env("SATYAPAN_VOICE_THRESHOLDS", str(REPO_ROOT / "config" / "voice_thresholds.json"))

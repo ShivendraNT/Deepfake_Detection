@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import type { CaptionLine, CompanionEvent, CompanionState, HealthInfo } from '../../../shared/contracts'
+import type { CaptionLine, CompanionEvent, CompanionState, HealthInfo, ReportPackV2 } from '../../../shared/contracts'
 import { api, onWorkspaceNavigate, workspaceReady } from '../shared/api'
 import Sidebar, {
   TAB_IDS,
@@ -49,6 +49,8 @@ export default function Workspace(): JSX.Element {
   const [state, setState] = useState<CompanionState | null>(null)
   const [live, setLive] = useState<LiveSnapshot>(EMPTY_LIVE)
   const [events, setEvents] = useState<CompanionEvent[]>([])
+  const [latestPack, setLatestPack] = useState<{ caseId: string | null; pack: ReportPackV2 } | null>(null)
+  useEffect(() => api.onReportPack?.((value) => setLatestPack({ caseId: value.case_id, pack: value.pack })), [])
   const [pendingCaseId, setPendingCaseId] = useState<string | null>(null)
   // Captions of the current call, in memory only (dropped when the call stops).
   const [captions, setCaptions] = useState<CaptionLine[]>([])
@@ -187,6 +189,7 @@ export default function Workspace(): JSX.Element {
   )
 
   const status = satyaStatus(state, live)
+  // The pack Satya wrote from the bubble ("Write the report pack") shows here too.
   const statusColor = tone[statusTone(status.key)]
 
   let content: JSX.Element
@@ -202,7 +205,11 @@ export default function Workspace(): JSX.Element {
       break
     case 'reports':
       content = (
-        <ReportsTab preferredCaseId={live.lastAlert?.caseId ?? null} refreshKey={dataVersion} />
+        <ReportsTab
+          preferredCaseId={live.lastAlert?.caseId ?? null}
+          refreshKey={dataVersion}
+          latestPack={latestPack}
+        />
       )
       break
     case 'privacy':

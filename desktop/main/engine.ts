@@ -46,6 +46,8 @@ export interface EngineOptions {
   /** Interface to bind: 127.0.0.1 (default), or 0.0.0.0 so an approver's phone on the same
    * Wi-Fi can open the confirmation page. Read at every (re)start. */
   host?: () => string
+  /** Load the sample cases (data/demo/cases) into the Notebook; off = a clean desk. */
+  sampleCases?: () => boolean
   /** Overrides for tests. */
   fetchImpl?: typeof fetch
   readyTimeoutMs?: number
@@ -257,6 +259,7 @@ export class EngineSupervisor {
         PYTHONUNBUFFERED: '1',
         SATYAPAN_WARMUP: process.env.SATYAPAN_WARMUP ?? '1',
         SATYAPAN_PARENT_PID: String(process.pid),
+        SATYAPAN_SAMPLE_CASES: this.options.sampleCases?.() ? 'on' : process.env.SATYAPAN_SAMPLE_CASES ?? 'off',
       },
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,

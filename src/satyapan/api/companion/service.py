@@ -231,6 +231,8 @@ class CompanionService:
         self._call_case_id: str | None = None
         self._chips: dict[str, float] = {}
         self._quotes: dict[str, AskQuote] = {}
+        # What was asked on each call, kept per case for its report drafts (memory only).
+        self._case_quotes: dict[str, dict[str, AskQuote]] = {}
         self._coverage: Coverage = Coverage.USABLE
         self._seal: SealStatus = SealStatus.NOT_VERIFIED
         self._live_attached = False
@@ -700,6 +702,9 @@ class CompanionService:
                         text=event.span_text[:200],
                         at_s=at_s,
                     )
+                    if self._call_case_id:
+                        heard = self._case_quotes.setdefault(self._call_case_id, {})
+                        heard[code] = self._quotes[code]
                 chips = self._chips_list()
                 self._state = self._state.model_copy(
                     update={"mode": CompanionMode.ACTIVE, "updated_at": utcnow()}
@@ -1140,8 +1145,26 @@ class CompanionService:
             raise CompanionNotFound(f"unknown case: {case_id}")
         txn = case.txn
         utr = utr or (txn.utr if txn and txn.utr else None) or "Not provided — ask the maker"
-        amount = _format_inr(txn.amount_inr) if txn else "Not provided"
-        payee = txn.beneficiary_masked if txn else "Not provided"
+        heard = list(self._case_quotes.get(case.id, {}).values())
+        said_amount = next((a for q in heard if (a := _amount_said(q.text)) is not None), None)
+        said_payee = next(
+            (q.text for q in heard if q.code in ("ASK_NEW_ACCOUNT", "ASK_PAYEE_CHANGE")), None
+        )
+        if txn:
+            amount, payee = _format_inr(txn.amount_inr), txn.beneficiary_masked
+        else:
+            # No payment entered yet: the drafts carry what the caller asked for, labelled as
+            # heard and unverified, instead of blanks. A human checks every line before sending.
+            amount = (
+                f"{_format_inr(said_amount)} (asked on the call, not verified)"
+                if said_amount
+                else "Not provided"
+            )
+            payee = (
+                f"“{said_payee}” (said on the call; no account number captured)"
+                if said_payee
+                else "Not provided"
+            )
         evidence = [f"{ev.id} · SHA-256 {ev.sha256}" for ev in case.evidence] or [
             "No evidence attached yet"
         ]
@@ -1673,6 +1696,31 @@ def _alert_headline(band: Band, personal: bool = False) -> str:
     if band == Band.VERIFY:
         return "This request needs independent verification"
     return "No blocking finding — still verify with the saved contact"
+
+
+_UNITS = {
+    "crore": 10_000_000,
+    "cr": 10_000_000,
+    "lakh": 100_000,
+    "lac": 100_000,
+    "lakhs": 100_000,
+    "thousand": 1_000,
+    "hazaar": 1_000,
+    "k": 1_000,
+}
+
+
+def _amount_said(text: str) -> int | None:
+    """Rupees named in a sentence: "48 lakh rupees", "₹4,50,000", "Rs 2.5 crore", "50k"."""
+    t = text.lower().replace(",", "")
+    m = re.search(r"(\d+(?:\.\d+)?)\s*(crore|cr|lakhs?|lac|thousand|hazaar|k)\b", t)
+    if m:
+        unit = _UNITS.get(m.group(2), _UNITS.get(m.group(2).rstrip("s"), 1))
+        return int(round(float(m.group(1)) * unit))
+    m = re.search(r"(?:₹|rs\.?|inr|rupees)\s*(\d{3,})", t) or re.search(
+        r"(\d{3,})\s*(?:rupees|rs\b)", t
+    )
+    return int(m.group(1)) if m else None
 
 
 def _format_inr(amount: int) -> str:

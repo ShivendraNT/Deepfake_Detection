@@ -555,6 +555,8 @@ export interface Prefs {
   replay_clip?: string
   /** Presenter: bind the engine to the LAN so an approver's phone can open its page. */
   phone_approvals?: boolean
+  /** Presenter: show the sample cases from data/demo/cases in the Notebook. */
+  sample_cases?: boolean
   /** Who sits at this desk (an employee id from the engine's directory). */
   user_id?: string
   position?: { x: number; y: number }
@@ -775,6 +777,8 @@ export interface FinaleBridge {
   stopCall?(): Promise<BridgeResult<null>>
   requestOob?(caseId: string): Promise<BridgeResult<OobTicket>>
   reportPack?(caseId: string, options?: ReportOptions): Promise<BridgeResult<ReportPackV2>>
+  /** A report pack was written in another window (the bubble): the Notebook shows it too. */
+  onReportPack?(callback: (value: { case_id: string; pack: ReportPackV2 }) => void): () => void
   scanScreen?(): Promise<BridgeResult<ScreenFinding>>
   checkClipboardText?(): Promise<BridgeResult<ScreenFinding>>
   getHealth?(): Promise<BridgeResult<HealthInfo>>

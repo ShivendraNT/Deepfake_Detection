@@ -67,6 +67,13 @@ export const LOCAL_CHECK_PAGE = 'http://127.0.0.1:8000/check#money'
 /** The same page wherever the supervisor started the engine (it may pick another port). */
 const LOCAL_CHECK_PATTERN = /^http:\/\/127\.0\.0\.1:\d{2,5}\/check#money$/
 
+let latestPack: { case_id: string; pack: ReportPackV2 } | null = null
+
+/** The last report pack written (replayed to a Notebook that opens afterwards). */
+export function lastReportPack(): { case_id: string; pack: ReportPackV2 } | null {
+  return latestPack
+}
+
 export function isAllowedExternal(url: string): boolean {
   if (url === 'tel:1930') return true
   if (LOCAL_CHECK_PATTERN.test(url)) return true // the engine's own Scam Check page (drafts only)
@@ -395,7 +402,17 @@ export function registerIpc(deps: IpcDependencies): void {
     }
     const utr = typeof options?.utr === 'string' && /^[A-Za-z0-9]{6,30}$/.test(options.utr) ? options.utr : undefined
     const left = typeof options?.money_left_at === 'string' ? options.money_left_at : undefined
-    return wrap(() => backend.reportPack(caseId, utr, left))
+    return wrap(async () => {
+      const pack = await backend.reportPack(caseId, utr, left)
+      // The Notebook's Reports tab shows a pack written from the bubble too.
+      latestPack = { case_id: caseId, pack }
+      for (const win of BrowserWindow.getAllWindows()) {
+        if (!win.isDestroyed() && win.webContents !== event.sender) {
+          win.webContents.send('companion:report-pack', { case_id: caseId, pack })
+        }
+      }
+      return pack
+    })
   })
 
   handle('companion:scan-screen', (event) => {

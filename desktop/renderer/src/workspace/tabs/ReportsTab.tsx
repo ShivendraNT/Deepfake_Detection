@@ -206,9 +206,11 @@ function SectionCard({
 export default function ReportsTab({
   preferredCaseId = null,
   refreshKey = 0,
+  latestPack = null,
 }: {
   preferredCaseId?: string | null
   refreshKey?: number
+  latestPack?: { caseId: string | null; pack: ReportPackV2 } | null
 }): JSX.Element {
   const now = useNow()
   const [cases, setCases] = useState<CaseSummary[]>([])
@@ -243,6 +245,14 @@ export default function ReportsTab({
       setPack(null)
     }
   }, [preferredCaseId])
+
+  // A pack written from Satya's bubble for this case appears here, already finished.
+  useEffect(() => {
+    if (!latestPack || pack) return
+    if (latestPack.caseId && caseId && latestPack.caseId !== caseId) return
+    setPack(latestPack.pack)
+    setTypingIndex(latestPack.pack.sections.length)
+  }, [latestPack, caseId, pack])
 
   // Type the sections one after another.
   useEffect(() => {

@@ -5,6 +5,7 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 
 import type {
+  ReportPackV2,
   EmployeeInfo,
   AppConfig,
   BridgeResult,
@@ -124,6 +125,8 @@ const api: CompanionBridge & {
   startCall: (source) => ipcRenderer.invoke('companion:start-call', source ?? 'loopback'),
   stopCall: () => ipcRenderer.invoke('companion:stop-call'),
   requestOob: (caseId: string) => ipcRenderer.invoke('companion:request-oob', caseId),
+  onReportPack: (callback: (value: { case_id: string; pack: ReportPackV2 }) => void) =>
+    subscribe<{ case_id: string; pack: ReportPackV2 }>('companion:report-pack', callback),
   reportPack: (caseId: string, options?: ReportOptions) =>
     ipcRenderer.invoke('companion:report-pack', caseId, options),
   scanScreen: () => ipcRenderer.invoke('companion:scan-screen'),

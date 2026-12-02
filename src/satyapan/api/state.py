@@ -49,7 +49,11 @@ class AppState:
         return cls(
             settings=settings,
             master=master,
-            repo=CaseRepository.from_fixtures(master, settings.data_dir / "cases"),
+            repo=(
+                CaseRepository.from_fixtures(master, settings.data_dir / "cases")
+                if settings.sample_cases
+                else CaseRepository(master=master)
+            ),
             custody=CustodyLog(settings.custody_db),
             thresholds=load_thresholds(settings.voice_thresholds_path),
         )

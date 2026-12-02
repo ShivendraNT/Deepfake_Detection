@@ -299,6 +299,7 @@ export const COPY_TABLE: Record<string, CopyEntry> = {
   'quip.screen': { en: 'Look at this…', hinglish: 'Yeh dekho…', hi: 'यह देखिए…' },
   'quip.warming': { en: 'Warming up my engine… one moment.', hinglish: 'Engine garam ho raha hai… ek pal.', hi: 'इंजन चालू हो रहा है… एक पल।' },
   'quip.ready': { en: 'Ready! Let’s go.', hinglish: 'Taiyaar! Chalo.', hi: 'तैयार! चलिए।' },
+  'quip.call_over': { en: 'Call over. Check this before you pay.', hinglish: 'Call khatam. Paise bhejne se pehle yeh check karo.', hi: 'कॉल ख़त्म। पैसे भेजने से पहले यह जाँचिए।' },
   'quip.bye': { en: 'Bye! Find me in the menu bar.', hinglish: 'Bye! Menu bar mein milunga.', hi: 'अलविदा! मेन्यू बार में मिलूँगा।' },
   // Consent Card
   'consent.title': {

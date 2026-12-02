@@ -63,7 +63,7 @@ import { DEFAULT_SCOPES, USER_MODE_LABELS } from '../shared/contracts'
 import { BackendClient, type LiveBusEvent } from './backend'
 import { EngineSupervisor, type EngineStatus } from './engine'
 import { registerCapture, sendCaptureCommand, type CaptureStatus } from './capture'
-import { registerIpc } from './ipc'
+import { lastReportPack, registerIpc } from './ipc'
 import { MeetingWatcher } from './meetings'
 import { placeBubble, snapToEdges, type Rect } from './placement'
 import { readPrefs, writePrefs } from './prefs'
@@ -953,6 +953,8 @@ if (!hasLock) {
       for (const item of companionHistory) {
         event.sender.send('companion:event', item)
       }
+      const pack = lastReportPack()
+      if (pack) event.sender.send('companion:report-pack', pack)
       workspaceReady = true
       sendWorkspaceNavigation()
     })
@@ -1104,6 +1106,12 @@ if (!hasLock) {
         const log = engineStatus?.logPath ?? join(app.getPath('logs'), 'engine.log')
         void shell.openPath(log)
       },
+      sampleCases: () => prefs.sample_cases === true,
+      toggleSampleCases: () => {
+        prefs = writePrefs({ sample_cases: prefs.sample_cases !== true })
+        refreshTray()
+        if (engineStatus?.managed) void engine?.restart()
+      },
       phoneApprovals: () => prefs.phone_approvals === true,
       togglePhoneApprovals: () => {
         prefs = writePrefs({ phone_approvals: prefs.phone_approvals !== true })
@@ -1126,6 +1134,7 @@ if (!hasLock) {
       searchFrom: [app.getAppPath(), process.cwd(), process.resourcesPath ?? ''].filter(Boolean),
       onStatus: onEngineStatus,
       host: () => (prefs.phone_approvals ? '0.0.0.0' : process.env.SATYAPAN_ENGINE_HOST ?? '127.0.0.1'),
+      sampleCases: () => prefs.sample_cases === true,
     })
     void engine.start()
 

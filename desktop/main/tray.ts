@@ -30,6 +30,8 @@ export interface TrayDependencies {
   restartEngine?: () => void
   openEngineLog?: () => void
   /** Replay clips the engine offers (any consented *.wav dropped in the replay folder). */
+  sampleCases?: () => boolean
+  toggleSampleCases?: () => void
   phoneApprovals?: () => boolean
   togglePhoneApprovals?: () => void
   replayClips?: () => string[]
@@ -123,6 +125,16 @@ export function createTray(deps: TrayDependencies): Tray {
             checked: deps.hideFromCapture(),
             click: () => deps.toggleHideFromCapture(),
           },
+          ...(deps.toggleSampleCases
+            ? [
+                {
+                  label: 'Show the sample cases in the Notebook',
+                  type: 'checkbox',
+                  checked: deps.sampleCases?.() ?? false,
+                  click: () => deps.toggleSampleCases?.(),
+                } as MenuItemConstructorOptions,
+              ]
+            : []),
           ...(deps.togglePhoneApprovals
             ? [
                 {
