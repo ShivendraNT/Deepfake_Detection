@@ -31,7 +31,10 @@ export default function AlertCard({ card, lang = 'en', tail = 'left', onAction, 
   const quotes = card.quotes ?? []
   const quotedCodes = new Set(quotes.map((q) => q.code))
   const extraChips = card.chips.filter((chip) => !quotedCodes.has(chip.code))
-  const reasons = card.reasons.filter((r) => !HIDDEN_REASONS.has(r) && !r.startsWith('ASK_'))
+  // "Unsure" and "no signs" results cannot raise anything: they stay in the Notebook, not here.
+  const reasons = card.reasons.filter(
+    (r) => !HIDDEN_REASONS.has(r) && !r.startsWith('ASK_') && !/_(INCONCLUSIVE|NO_SIGNS|NO_ISSUES|AUTH_PASS)$/.test(r),
+  )
 
   function resolveLabel(actionId: string): string {
     if (actionId === 'verify' || actionId === 'verify_with_approver' || actionId === 'oob_verify') {
@@ -96,7 +99,9 @@ export default function AlertCard({ card, lang = 'en', tail = 'left', onAction, 
       ) : null}
 
       <p className="mb-0 mt-2.5 text-[13px] leading-[1.45] text-slate-600 dark:text-[#A8A0B8]">
-        {card.approver ? t('alert.body.v2', lang, { approver }) : t('alert.body.personal', lang)}
+        {card.approver
+          ? t('alert.body.v2', lang, { approver })
+          : t(card.context === 'call' ? 'alert.body.personal' : 'alert.body.personal_message', lang)}
       </p>
 
       {reasons.length > 0 ? (

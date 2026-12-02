@@ -7,7 +7,7 @@ const LABELS: Record<string, string> = {
   FLOOR_N2_NEW_LARGE: 'New payee above the small-payment limit',
   FLOOR_C1_BANK_CHANGED: 'Bank details differ from the vendor master',
   FLOOR_T1_TRUST_ANCHOR: 'Change to a saved trust anchor',
-  FLOOR_D1_DATA_REQUEST: 'Data or login request',
+  FLOOR_D1_DATA_REQUEST: 'No payment in this item',
   FLOOR_NONE: 'No pending payment yet',
   EMAIL_DMARC_FAIL: 'Sender domain failed DMARC',
   EMAIL_LOOKALIKE_DOMAIN: 'Look-alike sender domain',

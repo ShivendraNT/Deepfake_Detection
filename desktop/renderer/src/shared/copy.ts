@@ -166,6 +166,11 @@ export const COPY_TABLE: Record<string, CopyEntry> = {
     hinglish: 'Asli police, bank ya officer kabhi call par paise, code ya "kisi ko mat batana" nahi maangte. Call kaato aur apne paas wale number par wapas call karo.',
     hi: 'असली पुलिस, बैंक या अधिकारी कभी कॉल पर पैसे, कोड या गोपनीयता नहीं माँगते। कॉल काटिए और अपने पास पहले से मौजूद नंबर पर वापस कॉल कीजिए।',
   },
+  'alert.body.personal_message': {
+    en: "Real banks, police and officials never ask for money, a code or secrecy in a message. Don't reply here: contact them on a number you already have.",
+    hinglish: 'Asli bank, police ya officer kabhi message mein paise, code ya "kisi ko mat batana" nahi maangte. Yahan reply mat karo: apne paas wale number par contact karo.',
+    hi: 'असली बैंक, पुलिस या अधिकारी कभी संदेश में पैसे, कोड या गोपनीयता नहीं माँगते। यहाँ जवाब न दें: अपने पास पहले से मौजूद नंबर पर संपर्क करें।',
+  },
   'action.call_1930': { en: 'Money sent? Call 1930', hinglish: 'Paise gaye? 1930 call karo', hi: 'पैसे गए? 1930 पर कॉल करें' },
   'action.open_check': { en: 'Prepare my report', hinglish: 'Meri report taiyaar karo', hi: 'मेरी शिकायत तैयार करें' },
   'action.liveness': { en: 'Video check tips', hinglish: 'Video check tips', hi: 'वीडियो जाँच के सुझाव' },

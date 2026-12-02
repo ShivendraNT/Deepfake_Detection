@@ -266,7 +266,11 @@ export function useSatya(options: SatyaOptions = {}): SatyaController {
     }
     try {
       const bytes = await file.arrayBuffer()
-      const result = await api.submitFile(file.name, file.type || 'application/octet-stream', bytes, stateRef.current.caseId)
+      // During a call a file joins the call's case (evidence can raise its band); otherwise each
+      // file is its own check, so an unrelated photo never inherits an earlier message's reasons.
+      const s = stateRef.current
+      const caseId = s.callId ? s.caseId : null
+      const result = await api.submitFile(file.name, file.type || 'application/octet-stream', bytes, caseId)
       pendingFile.current = null
       if (!result.ok) {
         notify(result.error || 'Could not check that file.')

@@ -891,9 +891,23 @@ class CompanionService:
         alerting = band_rank(decision.band) >= band_rank(Band.VERIFY)
         state = CompanionMode.ALERT if alerting else CompanionMode.ACTIVE
         self._state = self._state.model_copy(update={"mode": state, "updated_at": utcnow()})
+        approver = self._approver_name_for(case.id) if alerting else None
+        profile = get_settings().profile
+        # Nobody from the directory to verify with: the personal steps (safe reply, 1930,
+        # report), as on a personal call, instead of a button for an approver who does not exist.
+        personal = alerting and (
+            profile == "personal" or (profile != "business" and approver is None)
+        )
         return self._publish(
             CompanionEventType.CASE_UPDATED,
-            approver_name=self._approver_name_for(case.id) if alerting else None,
+            approver_name=None if personal else approver,
+            next_actions=(
+                list(_PERSONAL_ALERT_ACTIONS)
+                if personal
+                else None
+                if alerting
+                else [NextAction(id="open_workspace", label="View details", variant="outline")]
+            ),
             state=state,
             headline=headline,
             explanation=explain_template(decision, Lang.EN).text,
