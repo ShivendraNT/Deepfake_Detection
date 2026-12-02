@@ -439,6 +439,21 @@ export const COPY_TABLE: Record<string, CopyEntry> = {
     hinglish: 'zaroori badlaav',
     hi: 'ज़रूरी बदलाव',
   },
+  'action.oob_verify': {
+    en: 'Verify using a saved contact',
+    hinglish: 'Saved contact se verify karo',
+    hi: 'सहेजे गए संपर्क से पुष्टि करें',
+  },
+  'action.open_scribe': {
+    en: 'Prepare an incident draft',
+    hinglish: 'Incident draft taiyaar karo',
+    hi: 'घटना का मसौदा तैयार करें',
+  },
+  'action.open_workspace': {
+    en: 'View details',
+    hinglish: 'Details dekho',
+    hi: 'विवरण देखें',
+  },
   'action.verify': {
     en: 'Verify with {approver}',
     hinglish: '{approver} se verify karo',

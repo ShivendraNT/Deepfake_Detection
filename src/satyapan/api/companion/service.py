@@ -103,6 +103,12 @@ _DEFAULT_ACTIONS = [
     NextAction(id="open_scribe", label="Prepare an incident draft", variant="outline"),
     NextAction(id="open_workspace", label="View details", variant="outline"),
 ]
+# What Satya says after checking a file. The band is the policy engine's; only the words are his.
+_FILE_HEADLINES = {
+    Band.PASS: "I checked it. Nothing worrying found (that is not proof).",
+    Band.VERIFY: "Verify this before you act on it.",
+    Band.HOLD: "Pause: don't pay or share anything yet.",
+}
 _ALERT_ACTIONS = [
     NextAction(id="verify", label="Verify with the approver", variant="primary"),
     NextAction(id="copy_reply", label="Copy a safe reply", variant="outline"),
@@ -856,15 +862,11 @@ class CompanionService:
             ask_codes = list(
                 dict.fromkeys(s.code for s in out.signals if s.code in set(ASK_TO_REASON.values()))
             )
-            event = self.note_case_updated(
-                case,
-                actor,
-                headline=(
-                    "Checked the file. The policy engine set the band."
-                    if out.error is None
-                    else "Checked what I could. The policy engine set the band."
-                ),
-            )
+            decision = case.decision or decide(case, self._master, self._cfg)
+            headline = _FILE_HEADLINES.get(decision.band, "I checked it.")
+            if out.error is not None:
+                headline = f"{headline} (Part of the file could not be checked.)"
+            event = self.note_case_updated(case, actor, headline=headline)
             self._record(
                 "file.analyze",
                 actor,
@@ -1004,6 +1006,36 @@ class CompanionService:
         except CompanionError:
             return None
 
+    def _claimed_employee(self, case: Case) -> object | None:
+        """The directory person the evidence claims to be ("this is Rajesh", "From: Arjun Nair"):
+        a full name, or a first name that only one active employee has, in what was said or
+        written. The user at this desk is never their own approver. Directory only; never a
+        number or address taken from the message."""
+        texts = [case.title or ""]
+        for ev in case.evidence:
+            if ev.excerpt:
+                texts.append(ev.excerpt)
+        blob = " ".join(texts)
+        if not blob.strip():
+            return None
+        people = [e for e in self._master.employees.values() if e.active]
+        user = case.created_by
+        first_names: dict[str, list[object]] = {}
+        for e in people:
+            first_names.setdefault(e.name.split()[0].lower(), []).append(e)
+        best: tuple[int, object] | None = None
+        for e in people:
+            if e.employee_id == user:
+                continue
+            full = re.search(rf"\b{re.escape(e.name)}\b", blob, re.I)
+            first = e.name.split()[0]
+            alone = len(first_names[first.lower()]) == 1
+            short = alone and re.search(rf"\b{re.escape(first)}\b", blob, re.I)
+            hit = full or short
+            if hit and (best is None or hit.start() < best[0]):
+                best = (hit.start(), e)
+        return best[1] if best else None
+
     def _resolve_approver(self, case: Case) -> object:
         requester_id = case.oob.requester_employee_id if case.oob else None
         if requester_id is None and case.txn is not None:
@@ -1011,6 +1043,13 @@ class CompanionService:
         employee = self._master.employee(requester_id)
         if employee is not None and employee.active:
             return employee
+        claimed = self._claimed_employee(case)
+        if claimed is not None:
+            return claimed
+        if case.txn is None and case.kind == CaseKind.DATA_REQUEST:
+            # A message or file with no payment and nobody from the directory in it (a bank
+            # SMS, a stranger's voice note): no colleague to verify with; personal advice applies.
+            raise CompanionError("nobody from the directory is involved in this case")
         senior = sorted(self._master.senior_approvers(), key=lambda e: e.employee_id)
         if senior:
             return senior[0]

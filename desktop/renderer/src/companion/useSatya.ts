@@ -438,6 +438,9 @@ export function useSatya(options: SatyaOptions = {}): SatyaController {
         case 'open_notebook':
           await api.openWorkspace('now')
           return
+        case 'open_workspace':
+          await api.openWorkspace('cases')
+          return
         case 'open_reports':
         case 'open_scribe':
           await api.openWorkspace('reports')
