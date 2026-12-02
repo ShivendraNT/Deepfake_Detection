@@ -13,7 +13,8 @@
  *     repeated crashes stop with the last lines of the log, never a silent fake.
  *  4. Quit stops the engine it started (and only that one).
  *
- * The engine only ever listens on 127.0.0.1. Nothing here talks to the internet.
+ * The engine listens on 127.0.0.1 unless the presenter lets phones on the same Wi-Fi reach the
+ * approver page (Presenter ▸ Phone approvals). Nothing here talks to the internet.
  */
 
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
@@ -42,6 +43,9 @@ export interface EngineOptions {
   /** Directories to search (upwards) for the project root. */
   searchFrom: string[]
   onStatus: (status: EngineStatus) => void
+  /** Interface to bind: 127.0.0.1 (default), or 0.0.0.0 so an approver's phone on the same
+   * Wi-Fi can open the confirmation page. Read at every (re)start. */
+  host?: () => string
   /** Overrides for tests. */
   fetchImpl?: typeof fetch
   readyTimeoutMs?: number
@@ -88,8 +92,8 @@ export interface Launcher {
 }
 
 /** How to start the engine on this machine, in order of preference. */
-export function chooseLauncher(root: string, port: number, env = process.env): Launcher | null {
-  const serve = ['-m', 'uvicorn', '--app-dir', 'src', 'satyapan.api.app:app', '--host', '127.0.0.1', '--port', String(port)]
+export function chooseLauncher(root: string, port: number, env = process.env, host = '127.0.0.1'): Launcher | null {
+  const serve = ['-m', 'uvicorn', '--app-dir', 'src', 'satyapan.api.app:app', '--host', host, '--port', String(port)]
   const venvPython =
     process.platform === 'win32' ? join(root, '.venv', 'Scripts', 'python.exe') : join(root, '.venv', 'bin', 'python')
   if (env.SATYAPAN_PYTHON) return { command: env.SATYAPAN_PYTHON, args: serve, label: 'SATYAPAN_PYTHON' }
@@ -218,7 +222,8 @@ export class EngineSupervisor {
       })
       return this.current()
     }
-    const launcher = chooseLauncher(root, port)
+    const host = this.options.host?.() ?? '127.0.0.1'
+    const launcher = chooseLauncher(root, port, process.env, host)
     if (!launcher) {
       this.emit({ state: 'failed', url, managed: false, detail: 'Python not found. Install uv (or Python 3.11+) and run `make sync`.' })
       return this.current()
@@ -269,7 +274,13 @@ export class EngineSupervisor {
     while (Date.now() < deadline && !this.stopping) {
       if (managed && !this.child) return this.current() // exited; onCrash decides
       if ((await this.probe(url, 1200)) === 'satyapan') {
-        this.emit({ state: 'ready', url, managed, detail: managed ? 'Engine running (started by Satya)' : 'Connected' })
+        const lan = managed && (this.options.host?.() ?? '127.0.0.1') !== '127.0.0.1'
+      this.emit({
+        state: 'ready',
+        url,
+        managed,
+        detail: managed ? `Engine running (started by Satya${lan ? ', phones on this Wi-Fi can reach it' : ''})` : 'Connected',
+      })
         return this.current()
       }
       beat += 1

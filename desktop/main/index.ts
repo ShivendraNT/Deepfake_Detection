@@ -503,6 +503,7 @@ function onEngineStatus(status: EngineStatus): void {
   const moved = status.url !== backend.baseUrl
   engineStatus = status
   backend.setBaseUrl(status.url)
+  backend.lanReachable = !status.managed || prefs.phone_approvals === true || Boolean(process.env.SATYAPAN_ENGINE_HOST)
   broadcast('companion:engine', status)
   if (status.state === 'ready') {
     if (statusLine.startsWith('Engine') || statusLine.startsWith('Starting')) setStatus(USER_MODE_LABELS[userMode])
@@ -1034,6 +1035,12 @@ if (!hasLock) {
         const log = engineStatus?.logPath ?? join(app.getPath('logs'), 'engine.log')
         void shell.openPath(log)
       },
+      phoneApprovals: () => prefs.phone_approvals === true,
+      togglePhoneApprovals: () => {
+        prefs = writePrefs({ phone_approvals: prefs.phone_approvals !== true })
+        refreshTray()
+        if (engineStatus?.managed) void engine?.restart()
+      },
       replayClips: () => replayClips,
       replayClip: () => (prefs.replay_clip && replayClips.includes(prefs.replay_clip) ? prefs.replay_clip : replayClips[0] ?? null),
       setReplayClip: (name: string) => {
@@ -1049,6 +1056,7 @@ if (!hasLock) {
       logDir: app.getPath('logs'),
       searchFrom: [app.getAppPath(), process.cwd(), process.resourcesPath ?? ''].filter(Boolean),
       onStatus: onEngineStatus,
+      host: () => (prefs.phone_approvals ? '0.0.0.0' : process.env.SATYAPAN_ENGINE_HOST ?? '127.0.0.1'),
     })
     void engine.start()
 

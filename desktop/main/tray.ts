@@ -29,6 +29,8 @@ export interface TrayDependencies {
   restartEngine?: () => void
   openEngineLog?: () => void
   /** Replay clips the engine offers (any consented *.wav dropped in the replay folder). */
+  phoneApprovals?: () => boolean
+  togglePhoneApprovals?: () => void
   replayClips?: () => string[]
   replayClip?: () => string | null
   setReplayClip?: (name: string) => void
@@ -120,6 +122,16 @@ export function createTray(deps: TrayDependencies): Tray {
             checked: deps.hideFromCapture(),
             click: () => deps.toggleHideFromCapture(),
           },
+          ...(deps.togglePhoneApprovals
+            ? [
+                {
+                  label: 'Let an approver’s phone on this Wi-Fi confirm',
+                  type: 'checkbox',
+                  checked: deps.phoneApprovals?.() ?? false,
+                  click: () => deps.togglePhoneApprovals?.(),
+                } as MenuItemConstructorOptions,
+              ]
+            : []),
           { type: 'separator' },
           ...(deps.restartEngine ? [{ label: 'Restart the engine', click: () => deps.restartEngine?.() }] : []),
           ...(deps.openEngineLog ? [{ label: 'Open the engine log', click: () => deps.openEngineLog?.() }] : []),

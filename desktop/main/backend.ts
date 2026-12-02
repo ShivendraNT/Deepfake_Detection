@@ -105,8 +105,9 @@ export class BackendClient {
   config(): AppConfig {
     const localIp = getLocalIp()
     const port = new URL(this.baseUrl).port || '8000'
-    const defaultOobUrl =
-      localIp !== '127.0.0.1' ? `http://${localIp}:${port}/oob` : `${this.baseUrl}/oob`
+    // A phone can only open the page when the engine listens beyond loopback.
+    const reachable = localIp !== '127.0.0.1' && this.lanReachable
+    const defaultOobUrl = reachable ? `http://${localIp}:${port}/oob` : `${this.baseUrl}/oob`
     return {
       backendUrl: this.baseUrl,
       demoUser: this.demoUser,
@@ -116,6 +117,9 @@ export class BackendClient {
       oob_url: process.env.SATYAPAN_OOB_URL ?? defaultOobUrl,
     }
   }
+
+  /** True when the engine listens on the LAN (external `make live`, or phone approvals on). */
+  lanReachable = true
 
   /** The engine moved (the supervisor picked another port): later requests go there. */
   setBaseUrl(url: string): void {

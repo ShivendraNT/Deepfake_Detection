@@ -549,6 +549,8 @@ export interface Prefs {
   call_language?: 'en' | 'hi' | 'auto'
   /** Presenter: which replay clip the demo call plays (a name from /companion/replays). */
   replay_clip?: string
+  /** Presenter: bind the engine to the LAN so an approver's phone can open its page. */
+  phone_approvals?: boolean
   position?: { x: number; y: number }
   size?: 'S' | 'M' | 'L'
   sound?: boolean

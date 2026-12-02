@@ -9,7 +9,7 @@ else
 ASR_EXTRAS ?= --extra asr
 endif
 
-.PHONY: lab lab-lan lab-setup lab-ui forensics-models demo-dataset demo-dataset-check lab-benchmark examine scan help sync asr video voice video-models doctor demo-audio testkit testkit-check redteam live live-personal check ci lint fmt typecheck test task run demo-data schemas status judge dry-run oob-check console-test ext-test clean
+.PHONY: app lab lab-lan lab-setup lab-ui forensics-models demo-dataset demo-dataset-check lab-benchmark examine scan help sync asr video voice video-models doctor demo-audio testkit testkit-check redteam live live-personal check ci lint fmt typecheck test task run demo-data schemas status judge dry-run oob-check console-test ext-test clean
 
 help:
 	@echo "== Satyapan Forensic Lab (SUTRAM 2026, PS2) =="
@@ -20,6 +20,7 @@ help:
 	@echo "make lab-benchmark run the lab on the dataset and score it against ground truth"
 	@echo "make examine F=dir batch-examine files/folders from the terminal (+ PDF report)"
 	@echo "make lab-ui        rebuild the dashboard (needs Node; the built copy is committed)"
+	@echo "make app           start Satya (desktop); it starts and supervises its own engine"
 	@echo "== Satya consumer companion (previous round) =="
 	@echo "make sync          install core + dev deps (uv)"
 	@echo "make check         lint + format check + typecheck + all tests (run before every commit)"
@@ -159,6 +160,13 @@ ext-test:
 
 clean:
 	rm -rf .pytest_cache .mypy_cache .ruff_cache vault_data
+
+# ---------------------------------------------------------------- Satya desktop (one command)
+# The app finds this checkout, starts the engine itself (virtualenv / uv), restarts it if it
+# crashes and stops it on quit. An engine already running (make run / make live) is reused.
+app:
+	@test -d desktop/node_modules || (cd desktop && npm ci --no-audit --no-fund)
+	cd desktop && npm run dev
 
 # ---------------------------------------------------------------- Satyapan Forensic Lab
 lab-setup:
