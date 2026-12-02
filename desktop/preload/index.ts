@@ -67,6 +67,10 @@ const api: CompanionBridge & {
     ipcRenderer.invoke('companion:submit-file', filename, mediaType, bytes, caseId) as Promise<
       BridgeResult<EvidenceResult>
     >,
+  examineFile: (filename: string, bytes: ArrayBuffer) =>
+    ipcRenderer.invoke('companion:examine-file', filename, bytes) as Promise<
+      BridgeResult<{ case_id: string; url: string }>
+    >,
   draft: (kind: 'section63' | 'helpline_1930', caseId: string) =>
     ipcRenderer.invoke('companion:draft', kind, caseId) as Promise<BridgeResult<DraftArtifact>>,
   workspace: (caseId?: string) =>

@@ -296,6 +296,8 @@ export interface CompanionBridge extends FinaleBridge {
    * F03: hand one user-chosen file (PDF/email/text/voice note) to the backend.
    * Optional so existing bridges and the in-browser mock remain source-compatible.
    */
+  /** Deep examination in the Forensic Lab (opens the case page in the browser). */
+  examineFile?(filename: string, bytes: ArrayBuffer): Promise<BridgeResult<{ case_id: string; url: string }>>
   submitFile?(
     filename: string,
     mediaType: string,

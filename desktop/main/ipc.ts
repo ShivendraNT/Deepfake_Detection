@@ -214,6 +214,24 @@ export function registerIpc(deps: IpcDependencies): void {
     return wrap(() => backend.submitFile(filename, type, bytes, caseId))
   })
 
+  handle('companion:examine-file', (event, ...args) => {
+    const refused = refuseUntrusted<{ case_id: string; url: string }>(event)
+    if (refused) return refused
+    const [rawName, rawBytes] = args as unknown as [unknown, unknown]
+    const filename = typeof rawName === 'string' && rawName.length > 0 ? rawName.slice(0, 200) : 'exhibit'
+    const bytes = rawBytes instanceof ArrayBuffer ? rawBytes : rawBytes instanceof Uint8Array ? rawBytes : null
+    if (!bytes || bytes.byteLength === 0) {
+      return { ok: false, error: 'file bytes are required' } satisfies BridgeResult<{ case_id: string; url: string }>
+    }
+    return wrap(async () => {
+      const opened = await deps.backend.examineInLab(filename, bytes)
+      // Main built this URL itself (the local engine's own lab page), so it skips the
+      // renderer allow-list on purpose.
+      await deps.openExternal?.(opened.url)
+      return opened
+    })
+  })
+
   handle('companion:draft', (event, ...args) => {
     const refused = refuseUntrusted<DraftArtifact>(event)
     if (refused) return refused

@@ -331,6 +331,33 @@ export class BackendClient {
     })
   }
 
+  /**
+   * Deep examination: open a Forensic Lab case for one file (all 22 techniques, heatmaps,
+   * provenance, court-ready PDF). Same local engine; nothing leaves this machine. Returns the
+   * case page to open in the browser.
+   */
+  async examineInLab(filename: string, bytes: ArrayBuffer | Uint8Array): Promise<{ case_id: string; url: string }> {
+    const stamp = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+    const created = await this.request<{ id: string }>('/lab/api/cases', {
+      method: 'POST',
+      body: JSON.stringify({ title: `Quick examination · ${filename.slice(0, 80)} · ${stamp}`, examiner: 'Satya desktop' }),
+    })
+    const source = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
+    const body = new Uint8Array(source.byteLength)
+    body.set(source)
+    const form = new FormData()
+    form.append('files', new Blob([body.buffer]), filename)
+    form.append('role', 'questioned')
+    form.append('received_from', 'Dropped on Satya')
+    const response = await fetch(`${this.baseUrl}/lab/api/cases/${encodeURIComponent(created.id)}/evidence`, {
+      method: 'POST',
+      body: form,
+      signal: AbortSignal.timeout(60_000),
+    })
+    if (!response.ok) throw new Error(`the lab refused the file (${response.status})`)
+    return { case_id: created.id, url: `${this.baseUrl}/lab/cases/${encodeURIComponent(created.id)}` }
+  }
+
   /** F03: POST one file as multipart/form-data to `/companion/files`. */
   async submitFile(
     filename: string,

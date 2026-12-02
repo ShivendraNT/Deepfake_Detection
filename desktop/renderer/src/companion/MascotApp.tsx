@@ -97,7 +97,9 @@ export default function MascotApp(): JSX.Element {
     event.preventDefault()
     satya.onFileHover(false)
     const file = event.dataTransfer.files?.[0]
-    if (file) satya.onFileDrop(file)
+    if (!file) return
+    if (event.shiftKey || event.altKey) satya.onFileExamine(file)
+    else satya.onFileDrop(file)
   }
 
   useEffect(() => {
@@ -115,7 +117,9 @@ export default function MascotApp(): JSX.Element {
       e.preventDefault()
       satya.onFileHover(false)
       const file = e.dataTransfer?.files?.[0]
-      if (file) satya.onFileDrop(file)
+      if (!file) return
+      if (e.shiftKey || e.altKey) satya.onFileExamine(file)
+      else satya.onFileDrop(file)
     }
     window.addEventListener('dragover', onWindowDragOver)
     window.addEventListener('dragleave', onWindowDragLeave)

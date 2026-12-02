@@ -161,3 +161,29 @@ describe.skipIf(process.env.SATYAPAN_ENGINE_E2E !== '1')('the real engine (SATYA
     await expect(fetch(`${st.url}/companion/health`, { signal: AbortSignal.timeout(1500) })).rejects.toThrow()
   }, 200_000)
 })
+
+describe.skipIf(process.env.SATYAPAN_ENGINE_E2E !== '1')('deep examination (SATYAPAN_ENGINE_E2E=1)', () => {
+  it('opens a dropped file as a Forensic Lab case on the running engine', async () => {
+    const { BackendClient } = await import('../main/backend')
+    const engine = new EngineSupervisor({
+      preferredUrl: `http://127.0.0.1:${await freePort()}`,
+      logDir: mkdtempSync(join(tmpdir(), 'engine-log-')),
+      searchFrom: [process.cwd()],
+      onStatus: () => {},
+    })
+    running.push(engine)
+    const st = await engine.start()
+    expect(st.state, st.detail).toBe('ready')
+    const client = new BackendClient(st.url)
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAP0lEQVR42u3OMQ0AAAgDIN8/tGbwUQ1IkTptVQYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGzRnzANBgXRgAAAAASUVORK5CYII=',
+      'base64',
+    )
+    const opened = await client.examineInLab('photo.png', new Uint8Array(png))
+    expect(opened.url).toBe(`${st.url}/lab/cases/${opened.case_id}`)
+    const page = await fetch(opened.url)
+    expect(page.status).toBe(200)
+    const view = (await (await fetch(`${st.url}/lab/api/cases/${opened.case_id}`)).json()) as { evidence: unknown[] }
+    expect(view.evidence).toHaveLength(1)
+  }, 200_000)
+})

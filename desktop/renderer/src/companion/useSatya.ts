@@ -20,6 +20,7 @@ import {
 } from '../../../shared/contracts'
 import type { Emote } from '../satya/engine'
 import { api } from '../shared/api'
+import { pickLine } from '../shared/voice'
 import { t, type Lang } from '../shared/copy'
 import { decodeScopes } from './bubble/cards/ConsentCard'
 import { playChime } from './chime'
@@ -73,6 +74,8 @@ export interface SatyaController {
   onMenu: (action: MenuAction) => void
   onFileHover: (active: boolean) => void
   onFileDrop: (file: File) => void
+  /** Shift/Alt-drop: a full Forensic Lab examination instead of the quick check. */
+  onFileExamine: (file: File) => void
   onPet: () => void
 }
 
@@ -116,7 +119,7 @@ export function useSatya(options: SatyaOptions = {}): SatyaController {
   const signalSeq = useRef(0)
 
   const say = useCallback((key: string, vars?: Record<string, string>) => {
-    const text = t(key, langRef.current, vars)
+    const text = pickLine(key, langRef.current, vars)
     quipId.current += 1
     setQuip({ id: quipId.current, text })
     if (quipTimer.current) clearTimeout(quipTimer.current)
@@ -705,6 +708,26 @@ export function useSatya(options: SatyaOptions = {}): SatyaController {
     [emote, setWatching, submitPendingFile],
   )
 
+  /** Hidden: Shift/Alt-drop opens the file as a Forensic Lab case (full report) in the browser. */
+  const onFileExamine = useCallback(
+    async (file: File) => {
+      if (!api.examineFile) {
+        notify('Deep examination needs the desktop app.')
+        return
+      }
+      emote('gulp')
+      notify(`Opening ${file.name} in the Forensic Lab…`)
+      try {
+        const result = await api.examineFile(file.name, await file.arrayBuffer())
+        if (!result.ok) notify(result.error || 'The lab could not take that file.')
+        else emote('nod')
+      } catch (error) {
+        notify(errorText(error, 'The lab could not take that file.'))
+      }
+    },
+    [emote, notify],
+  )
+
   const lastPetQuip = useRef(0)
   const onPet = useCallback(() => {
     if (Date.now() - lastPetQuip.current < 6000) return
@@ -712,5 +735,5 @@ export function useSatya(options: SatyaOptions = {}): SatyaController {
     say('quip.pet')
   }, [say])
 
-  return { state, look, level, quip, lang, onMenu, onFileHover, onFileDrop, onPet }
+  return { state, look, level, quip, lang, onMenu, onFileHover, onFileDrop, onFileExamine, onPet }
 }
