@@ -131,6 +131,11 @@ export default function MascotApp(): JSX.Element {
     }
   }, [satya])
 
+  const speakingNow = Boolean(satya.quip) && !menuOpen
+  useEffect(() => {
+    api.setSpeaking?.(speakingNow)
+  }, [speakingNow])
+
   const pose = spritePose(satya.state)
 
   return (
@@ -217,9 +222,10 @@ export default function MascotApp(): JSX.Element {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.9 }}
             transition={{ type: 'spring', stiffness: 520, damping: 26 }}
-            className="pointer-events-none absolute left-1/2 top-2 z-40 max-w-[250px] -translate-x-1/2"
+            className="pointer-events-none absolute inset-x-0 top-2 z-40 flex justify-center px-3"
           >
-            <div className="relative rounded-2xl border border-black/10 bg-white px-3 py-1.5 text-center text-[12.5px] font-semibold leading-snug text-[#1B2F38] shadow-[0_6px_18px_rgba(10,30,45,0.25)]">
+            {/* Centred by flex, not translate-x: framer-motion owns this element's transform. */}
+            <div className="relative max-w-[250px] rounded-2xl border border-black/10 bg-white px-3 py-1.5 text-center text-[12.5px] font-semibold leading-snug text-[#1B2F38] shadow-[0_6px_18px_rgba(10,30,45,0.25)]">
               {satya.quip.text}
               <span className="absolute -bottom-[6px] left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b border-r border-black/10 bg-white" />
             </div>

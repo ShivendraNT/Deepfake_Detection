@@ -93,6 +93,7 @@ const api: CompanionBridge & {
 
   // ---- Finale window IPC (F01/F02) ----
   setClickThrough: (through: boolean) => ipcRenderer.send('companion:set-click-through', through),
+  setSpeaking: (speaking: boolean) => ipcRenderer.send('companion:set-speaking', speaking),
   dragBy: (dx: number, dy: number) => ipcRenderer.send('companion:drag-by', dx, dy),
   dragEnd: () => ipcRenderer.send('companion:drag-end'),
   onCursor: (callback) =>

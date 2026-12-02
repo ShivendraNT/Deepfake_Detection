@@ -79,6 +79,7 @@ import {
   createWorkspaceWindow,
   hideWindow,
   markAppQuitting,
+  mascotHitRect,
   showCompanion as showMascotWindow,
   workAreaFor,
 } from './windows'
@@ -288,7 +289,32 @@ function setClickThrough(through: boolean): void {
   applyMouseHitTest()
 }
 
+/** Linux: the window shape decides what takes clicks (see windows.ts). Menu open = whole window. */
+let shapedAs = 'body'
+let speaking = false
+function applyLinuxShape(): void {
+  if (!mascotWindow || mascotWindow.isDestroyed()) return
+  const full = manualClickThrough === false || isDragging
+  const want = full ? 'full' : speaking ? 'speech' : 'body'
+  if (want === shapedAs) return
+  shapedAs = want
+  const b = mascotWindow.getBounds()
+  const body = mascotHitRect(b)
+  if (want === 'full') mascotWindow.setShape([{ x: 0, y: 0, width: b.width, height: b.height }])
+  else if (want === 'speech') mascotWindow.setShape([body, { x: 10, y: 0, width: b.width - 20, height: Math.max(1, body.y) }])
+  else mascotWindow.setShape([body])
+}
+
+function setSpeaking(value: boolean): void {
+  speaking = value
+  if (process.platform === 'linux') applyLinuxShape()
+}
+
 function applyMouseHitTest(point = screen.getCursorScreenPoint()): void {
+  if (process.platform === 'linux') {
+    applyLinuxShape()
+    return
+  }
   if (!mascotWindow || mascotWindow.isDestroyed() || isDragging) return
   const bounds = mascotWindow.getBounds()
   const inWindow =
@@ -306,7 +332,7 @@ function applyMouseHitTest(point = screen.getCursorScreenPoint()): void {
 function dragBy(dx: number, dy: number): void {
   isDragging = true
   if (!mascotWindow || mascotWindow.isDestroyed()) return
-  if (mouseIgnored) {
+  if (mouseIgnored && process.platform !== 'linux') {
     mouseIgnored = false
     mascotWindow.setIgnoreMouseEvents(false)
   }
@@ -958,6 +984,7 @@ if (!hasLock) {
       hideCompanion,
       quit,
       setClickThrough,
+      setSpeaking,
       dragBy,
       dragEnd,
       showCard,

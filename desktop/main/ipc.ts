@@ -34,6 +34,7 @@ export interface IpcDependencies {
   quit: () => Promise<void>
   // Finale window manager (F02). Optional so the T25 surface keeps working on its own.
   setClickThrough?: (through: boolean) => void
+  setSpeaking?: (speaking: boolean) => void
   toggleScreenGuard?: () => void
   dragBy?: (dx: number, dy: number) => void
   dragEnd?: () => void
@@ -299,6 +300,11 @@ export function registerIpc(deps: IpcDependencies): void {
     if (!trusted(event)) return
     const [through] = args as [boolean]
     deps.setClickThrough?.(Boolean(through))
+  })
+
+  listen('companion:set-speaking', (event, ...args) => {
+    if (!trusted(event)) return
+    deps.setSpeaking?.(Boolean(args[0]))
   })
 
   listen('companion:drag-by', (event, ...args) => {

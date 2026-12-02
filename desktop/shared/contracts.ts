@@ -320,6 +320,8 @@ export interface CompanionBridge extends FinaleBridge {
   // ---- Finale window IPC (F01/F02). Window geometry lives in main, never in the UI. ----
   /** Mascot: make the transparent window click-through (true) or clickable (false). */
   setClickThrough(through: boolean): void
+  /** Satya shows a speech bubble above his head (Linux widens the window shape for it). */
+  setSpeaking?(speaking: boolean): void
   /** Mascot: move the window while dragging. */
   dragBy(dx: number, dy: number): void
   /** Mascot: finish the drag (snap to an edge, remember the position). */

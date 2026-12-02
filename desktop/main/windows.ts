@@ -140,7 +140,14 @@ export function createMascotWindow(options: WindowFactoryOptions): BrowserWindow
   pinMascotWindow(win)
   // Almost all of the window is empty: clicks pass through to the app behind until the renderer
   // says the pointer is over Satya or a menu petal.
-  win.setIgnoreMouseEvents(true, { forward: true })
+  if (process.platform === 'linux') {
+    // Linux cannot forward mouse moves through an ignoring window, and Electron's cursor point
+    // is unreliable there (Wayland, some X servers): the mascot would never become clickable.
+    // A window shape does the same job natively: only Satya's body takes clicks.
+    win.setShape([mascotHitRect(win.getBounds())])
+  } else {
+    win.setIgnoreMouseEvents(true, { forward: true })
+  }
   if (process.platform === 'darwin') win.setWindowButtonVisibility(false)
   harden(win)
 
@@ -259,4 +266,15 @@ export function hideWindow(win: BrowserWindow | null): void {
 /** Work area of the display that currently contains the window. */
 export function workAreaFor(win: BrowserWindow): Rectangle {
   return screen.getDisplayMatching(win.getBounds()).workArea
+}
+
+/** Satya's body inside the mascot window (the sprite is 150 px, centred at 56 % height). */
+export function mascotHitRect(bounds: { width: number; height: number }): Electron.Rectangle {
+  const size = 156
+  return {
+    x: Math.max(0, Math.round(bounds.width / 2 - size / 2)),
+    y: Math.max(0, Math.round(bounds.height * 0.56 - size / 2)),
+    width: Math.min(size, bounds.width),
+    height: Math.min(size, bounds.height),
+  }
 }
