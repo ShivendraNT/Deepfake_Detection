@@ -312,10 +312,8 @@ export function useSatya(options: SatyaOptions = {}): SatyaController {
           seenEvents.current.add(event.event_id)
           dispatch({ type: 'EVENT', event })
         }
-        // The text is evidence now; close the finding so its button cannot be clicked again.
-        api.hideCard(cardId)
-        dispatch({ type: 'CARD_ACTION', cardId, actionId: 'dismiss' })
-        notify('Checked properly. I saved it as evidence; the policy engine still decides the band.')
+        // The finding card has given way to the policy engine's verdict (the case.updated event
+        // above), so the same text cannot be submitted twice.
       } catch (error) {
         notify(errorText(error, 'Could not check the screen text.'))
       } finally {

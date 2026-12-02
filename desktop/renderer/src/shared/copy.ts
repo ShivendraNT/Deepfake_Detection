@@ -161,6 +161,11 @@ export const COPY_TABLE: Record<string, CopyEntry> = {
     hinglish: 'Isse pakka nahi hota ki bol kaun raha hai — isliye payment {approver} se unke apne phone par confirm karo.',
     hi: 'इससे पक्का नहीं होता कि बोल कौन रहा है — इसलिए पेमेंट {approver} से उनके अपने फ़ोन पर पक्का करें।',
   },
+  'alert.body.v2_message': {
+    en: "A message alone doesn't prove who sent it — check with {approver} on their own phone before you act.",
+    hinglish: 'Sirf message se pakka nahi hota ki bheja kisne — kuch karne se pehle {approver} se unke apne phone par confirm karo.',
+    hi: 'सिर्फ़ संदेश से पक्का नहीं होता कि भेजा किसने — कुछ करने से पहले {approver} से उनके अपने फ़ोन पर पक्का करें।',
+  },
   'alert.body.personal': {
     en: "Real police, banks and officials never ask for money, a code or secrecy on a call. Hang up and call back on a number you already have.",
     hinglish: 'Asli police, bank ya officer kabhi call par paise, code ya "kisi ko mat batana" nahi maangte. Call kaato aur apne paas wale number par wapas call karo.',

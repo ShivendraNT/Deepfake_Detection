@@ -598,7 +598,8 @@ function reduceEvent(state: SatyaState, event: CompanionEvent): SatyaState {
     case 'case.updated': {
       let card: BubbleCard | null = state.card
       const checkedBand = payload.band ?? null
-      if (state.card?.kind === 'file_ask' && checkedBand) {
+      // A file, or screen/clipboard text sent with "Check it properly", gets its verdict card.
+      if ((state.card?.kind === 'file_ask' || state.card?.kind === 'screen') && checkedBand) {
         card =
           checkedBand === 'PASS'
             ? resultCard(event, checkedBand)

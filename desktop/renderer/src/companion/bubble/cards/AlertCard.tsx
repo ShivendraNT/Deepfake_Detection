@@ -33,7 +33,11 @@ export default function AlertCard({ card, lang = 'en', tail = 'left', onAction, 
   const extraChips = card.chips.filter((chip) => !quotedCodes.has(chip.code))
   // "Unsure" and "no signs" results cannot raise anything: they stay in the Notebook, not here.
   const reasons = card.reasons.filter(
-    (r) => !HIDDEN_REASONS.has(r) && !r.startsWith('ASK_') && !/_(INCONCLUSIVE|NO_SIGNS|NO_ISSUES|AUTH_PASS)$/.test(r),
+    (r) =>
+      !HIDDEN_REASONS.has(r) &&
+      !r.startsWith('ASK_') &&
+      !/^FLOOR_(NONE|D1_)/.test(r) &&
+      !/_(INCONCLUSIVE|NO_SIGNS|NO_ISSUES|AUTH_PASS)$/.test(r),
   )
 
   function resolveLabel(actionId: string): string {
@@ -100,7 +104,7 @@ export default function AlertCard({ card, lang = 'en', tail = 'left', onAction, 
 
       <p className="mb-0 mt-2.5 text-[13px] leading-[1.45] text-slate-600 dark:text-[#A8A0B8]">
         {card.approver
-          ? t('alert.body.v2', lang, { approver })
+          ? t(card.context === 'call' ? 'alert.body.v2' : 'alert.body.v2_message', lang, { approver })
           : t(card.context === 'call' ? 'alert.body.personal' : 'alert.body.personal_message', lang)}
       </p>
 

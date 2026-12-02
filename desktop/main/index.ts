@@ -121,7 +121,7 @@ const companionHistory: CompanionEvent[] = []
 
 let screenGuardTimer: ReturnType<typeof setInterval> | null = null
 let screenGuardBusy = false
-let lastScreenText: { text: string; at: number } | null = null
+let lastScreenText: { text: string; at: number; source: 'screen' | 'clipboard' } | null = null
 let screenSubmitInFlight = false
 const screenAlertUntil = new Map<string, number>()
 
@@ -672,7 +672,7 @@ async function runScreenCheck(onDemand: boolean): Promise<BridgeResult<ScreenFin
     }
     // Remember exactly the words this card is about, at the moment the card is signalled.
     // A later clean scan therefore never replaces the text behind a visible finding.
-    lastScreenText = { text, at: Date.now() }
+    lastScreenText = { text, at: Date.now(), source: 'screen' }
     signal({ kind: 'text_check', source: 'screen', finding, on_demand: onDemand })
     return { ok: true, data: finding }
   } catch (error) {
@@ -702,7 +702,7 @@ async function checkClipboardText(): Promise<BridgeResult<ScreenFinding>> {
   if (!text.trim()) return { ok: false, error: 'The clipboard is empty.' }
   try {
     const finding = await backend.textCheck(text, null, 'clipboard')
-    lastScreenText = { text, at: Date.now() }
+    lastScreenText = { text, at: Date.now(), source: 'clipboard' }
     signal({ kind: 'text_check', source: 'clipboard', finding, on_demand: true })
     return { ok: true, data: finding }
   } catch (error) {
@@ -722,7 +722,10 @@ async function submitLastScreenText(): Promise<BridgeResult<EvidenceResult>> {
   }
   screenSubmitInFlight = true
   try {
-    const data = await backend.submitEvidence(current.text.slice(0, 20_000))
+    // The same path as a dropped file: hashed into a case, checked, and banded by the policy
+    // engine, so the card that follows says Hold / Verify / nothing found, not just "saved".
+    const name = current.source === 'clipboard' ? 'copied-text.txt' : 'screen-text.txt'
+    const data = await backend.submitFile(name, 'text/plain', new TextEncoder().encode(current.text.slice(0, 20_000)), null)
     // Drop the text only after the engine accepted it, so a failed attempt can be retried
     // from the same card instead of leaving a dead button behind.
     if (lastScreenText?.text === current.text) lastScreenText = null
