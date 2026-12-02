@@ -144,6 +144,7 @@ export class EngineSupervisor {
   private stopping = false
   private restarts: number[] = []
   private startedAt = 0
+  private waiters: Array<() => void> = []
   private readonly fetchImpl: typeof fetch
   private readonly logPath: string
 
@@ -165,6 +166,23 @@ export class EngineSupervisor {
       elapsed_s: this.startedAt ? Math.round((Date.now() - this.startedAt) / 1000) : undefined,
     }
     this.options.onStatus(this.current())
+    if (this.status.state === 'ready' || this.status.state === 'failed' || this.status.state === 'stopped') {
+      const waiting = this.waiters.splice(0)
+      for (const wake of waiting) wake()
+    }
+  }
+
+  /** Resolve once the engine is ready, has failed or stopped (or after `timeoutMs`). */
+  settled(timeoutMs: number): Promise<EngineStatus> {
+    const s = this.status.state
+    if (s === 'ready' || s === 'failed' || s === 'stopped') return Promise.resolve(this.current())
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => resolve(this.current()), timeoutMs)
+      this.waiters.push(() => {
+        clearTimeout(timer)
+        resolve(this.current())
+      })
+    })
   }
 
   /** What answers at `url`: our engine, something else, or nothing. */

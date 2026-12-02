@@ -527,6 +527,24 @@ backend.engineInfo = () =>
     ? { state: engineStatus.state, url: engineStatus.url, managed: engineStatus.managed, detail: engineStatus.detail }
     : undefined
 
+const ENGINE_WAIT_MS = 120_000
+
+/** Before any engine call: wait out a start or restart instead of failing with a network error. */
+backend.gate = async () => {
+  const sup = engine
+  if (!sup) return
+  const now = sup.current()
+  if (now.state === 'ready') return
+  if (now.state === 'failed') throw new Error(engineProblem(now))
+  signal({ kind: 'engine', state: now.state, detail: now.detail, waiting: true })
+  const st = await sup.settled(ENGINE_WAIT_MS)
+  if (st.state !== 'ready') throw new Error(st.state === 'failed' ? engineProblem(st) : 'My engine is still warming up. Try again in a moment.')
+}
+
+function engineProblem(st: EngineStatus): string {
+  return `My engine is not running (${st.detail.split('\n')[0]}). Tray ▸ Presenter ▸ Restart the engine.`
+}
+
 /** Health for the Notebook checklist (the client attaches the supervisor's engine view). */
 async function sendHealth(): Promise<void> {
   signal({ kind: 'health', health: await backend.healthInfo() })
@@ -536,6 +554,7 @@ function onEngineStatus(status: EngineStatus): void {
   const moved = status.url !== backend.baseUrl
   engineStatus = status
   backend.setBaseUrl(status.url)
+  signal({ kind: 'engine', state: status.state, detail: status.detail })
   backend.lanReachable = !status.managed || prefs.phone_approvals === true || Boolean(process.env.SATYAPAN_ENGINE_HOST)
   broadcast('companion:engine', status)
   if (status.state === 'ready') {

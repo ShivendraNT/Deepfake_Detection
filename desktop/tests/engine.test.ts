@@ -113,6 +113,23 @@ describe('EngineSupervisor', () => {
     expect(states.filter((s) => s === 'ready').length).toBeGreaterThanOrEqual(2)
   }, 20_000)
 
+  it('lets callers wait for a starting engine (settled)', async () => {
+    const { root, python } = fakeProject()
+    process.env.SATYAPAN_PYTHON = python
+    const engine = new EngineSupervisor({
+      preferredUrl: `http://127.0.0.1:${await freePort()}`,
+      logDir: join(root, 'logs'),
+      searchFrom: [root],
+      onStatus: () => {},
+    })
+    running.push(engine)
+    const started = engine.start()
+    const waited = await engine.settled(15_000)
+    expect(waited.state).toBe('ready')
+    expect((await started).state).toBe('ready')
+    expect((await engine.settled(10)).state).toBe('ready')
+  }, 20_000)
+
   it('fails with a readable reason when the engine never answers', async () => {
     const { root, python } = fakeProject({ neverReady: true })
     process.env.SATYAPAN_PYTHON = python

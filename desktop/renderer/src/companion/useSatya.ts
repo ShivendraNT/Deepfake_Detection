@@ -117,6 +117,7 @@ export function useSatya(options: SatyaOptions = {}): SatyaController {
   const actionRef = useRef<(actionId: string, cardId: string) => void>(() => undefined)
   const onMenuRef = useRef<(action: MenuAction) => void>(() => undefined)
   const signalSeq = useRef(0)
+  const engineWaited = useRef(false)
 
   const say = useCallback((key: string, vars?: Record<string, string>) => {
     const text = pickLine(key, langRef.current, vars)
@@ -547,6 +548,21 @@ export function useSatya(options: SatyaOptions = {}): SatyaController {
         case 'capture':
           dispatch({ type: 'SIGNAL', signal, id })
           if (signal.state === 'error') emote('shake')
+          return
+        case 'engine':
+          // Satya says what his engine is doing only when someone is waiting on it.
+          if (signal.waiting) {
+            engineWaited.current = true
+            say('quip.warming')
+          } else if (signal.state === 'ready' && engineWaited.current) {
+            engineWaited.current = false
+            emote('nod')
+            say('quip.ready')
+          } else if (signal.state === 'failed' && engineWaited.current) {
+            engineWaited.current = false
+            emote('shake')
+            notify(`My engine did not start: ${signal.detail.split('\n')[0]}`)
+          }
           return
         default:
           dispatch({ type: 'SIGNAL', signal, id })

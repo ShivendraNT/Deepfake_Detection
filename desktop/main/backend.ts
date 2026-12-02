@@ -118,6 +118,9 @@ export class BackendClient {
     }
   }
 
+  /** Awaited before every request: lets a click made during engine start-up wait for it. */
+  gate?: () => Promise<void>
+
   /** The supervisor's view of the engine, attached to every health answer. */
   engineInfo?: () => HealthInfo['engine']
 
@@ -138,6 +141,7 @@ export class BackendClient {
   }
 
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
+    await this.gate?.()
     const response = await fetch(`${this.baseUrl}${path}`, {
       ...init,
       headers: { ...this.headers(), ...(init.headers ?? {}) },

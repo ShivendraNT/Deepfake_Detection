@@ -736,6 +736,8 @@ export type SatyaSignal =
       on_demand: boolean
     }
   | { kind: 'health'; health: HealthInfo }
+  /** The local engine changed state; `waiting` = a user action is waiting for it right now. */
+  | { kind: 'engine'; state: EngineInfo['state']; detail: string; waiting?: boolean }
   | { kind: 'hotkey'; action: 'stop' | 'wake' | 'listen' | 'scan' | 'replay' | 'clipboard' }
 
 export const CUE_LABELS: Record<CueCode, string> = {
