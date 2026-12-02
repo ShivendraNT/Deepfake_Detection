@@ -30,10 +30,18 @@ used as is. The tray line says what is happening: *Engine ready on :8000*.
 2. **Notebook (double-click Satya) → Play the demo call.** Live captions on this laptop; the
    asks are underlined as they are said; *Verify first* at ~9 s, *Hold this payment* at ~16 s
    with the exact quotes. The band comes from the policy engine, never from a model.
-3. **Verify with the approver.** With phone approvals on (below), scan the Approver QR on a
-   phone and confirm or deny the transaction out of band.
-4. **Drop a file on Satya** — a voice note, a screenshot, an invoice PDF. Quick check in the
-   bubble.
+   When the call ends the alert stays up (Satya: *"Call over. Check this before you pay."*).
+3. **Verify with the approver.** Satya names the person the caller claimed to be (from the
+   employee directory, never a number from the call). With phone approvals on (below), scan the
+   Approver QR on a phone and tap *I did not request this*: the desk shows *put on hold* within
+   seconds. Then **Write the report pack**: five drafts (1930 script, bank email, NCRP helper,
+   CERT-In email, BSA §63 Part A) with the amount and payee the caller asked for, marked as
+   heard and unverified; they also appear in Notebook ▸ Reports.
+4. **Drop a file on Satya** — a voice note, a screenshot, an invoice PDF — or copy a suspicious
+   message and press **Ctrl/Cmd+Shift+Y**, or show it on screen and press **Ctrl/Cmd+Shift+K**.
+   He quotes the tricks he found; *Check it properly* turns that into a policy verdict (Hold /
+   Verify / nothing found) naming the colleague the message claims to be from, or, when no
+   colleague is involved, the personal steps (safe reply, 1930, report).
 5. **Shift-drop (or Alt-drop) the same file** — it opens as a Forensic Lab case in the browser:
    heatmaps, provenance, cross-exhibit links, a court-ready PDF with the BSA §63 draft.
    Or **Ctrl/Cmd+Shift+F** to open the Lab and press *Load demo case*.
@@ -46,6 +54,7 @@ used as is. The tray line says what is happening: *Engine ready on :8000*.
 | Replay clip | Pick another clip: any consented `*.wav` in `.cache/replay` (or `SATYAPAN_REPLAY_DIR`) |
 | Hide Satya from screen sharing & recordings | On by default; turn off to record a backup video |
 | Let an approver's phone on this Wi-Fi confirm | Restarts the engine on the LAN so the phone QR codes work |
+| Show the sample cases in the Notebook | Off by default: the Notebook shows only what happened on stage. On: the 13 judge-kit cases |
 | Open the Forensic Lab (Ctrl/Cmd+Shift+F) | The investigator's dashboard on the same engine |
 | Restart the engine / Open the engine log | Recovery without leaving the stage |
 
@@ -53,8 +62,13 @@ Hotkeys: wake/sleep Ctrl/Cmd+Shift+S · emergency stop Ctrl/Cmd+Shift+. · liste
 Ctrl/Cmd+Shift+L · scan screen Ctrl/Cmd+Shift+K · check clipboard Ctrl/Cmd+Shift+Y ·
 Notebook Ctrl/Cmd+Shift+U.
 
+**Notebook ▸ Settings ▸ At this desk** — who uses the laptop (from the employee directory);
+calls, files and payments are checked as that person.
+
 ## If something goes wrong
 
+* **You clicked before the engine was up** — Satya says *"Warming up my engine… one moment"*
+  and carries on when it answers; nothing to do.
 * **Tray says "Engine not running"** → Presenter ▸ Open the engine log (last lines say why;
   usually `make lab-setup` was not run) → Presenter ▸ Restart the engine.
 * **No captions** → Notebook ▸ *Ready for a live call?* shows which part is missing (speech
