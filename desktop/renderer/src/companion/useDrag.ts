@@ -4,7 +4,8 @@
  * - 4 px threshold: below it the gesture is a click, not a drag.
  * - One requestAnimationFrame flush per frame, sending `dragBy(dx, dy)` to main.
  * - Tilt = clamp(vx × 0.4, −8°, 8°), then a spring back on release.
- * - Click (<4 px and <250 ms) opens the menu; a second click within 300 ms opens the Notebook.
+ * - Click (<4 px, any press shorter than 600 ms) opens the menu at once; a second click within
+ *   300 ms opens the Notebook instead (the menu that flashed open closes).
  */
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
@@ -13,9 +14,8 @@ import { animate, useMotionValue, type MotionValue } from 'framer-motion'
 import { api } from '../shared/api'
 
 const THRESHOLD_PX = 4
-const CLICK_MS = 250
+const CLICK_MS = 600 // a slow, deliberate press is still a click
 const DOUBLE_CLICK_MS = 300
-const CLICK_DELAY_MS = 240
 
 export interface DragOptions {
   onClick: () => void
@@ -133,10 +133,9 @@ export function useDrag({ onClick, onDoubleClick, disabled = false }: DragOption
       }
       lastClickAt.current = now
       clearClickTimer()
-      clickTimer.current = setTimeout(() => {
-        clickTimer.current = null
-        handlersRef.current.onClick()
-      }, CLICK_DELAY_MS)
+      // Answer the first click immediately: waiting to rule out a double-click made Satya feel
+      // slow. A second click within DOUBLE_CLICK_MS turns it into a double-click above.
+      handlersRef.current.onClick()
     },
     [cancelFrame, clearClickTimer, flush, tilt, velocity],
   )
