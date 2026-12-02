@@ -503,6 +503,10 @@ async function refreshReplayClips(): Promise<void> {
   refreshTray()
 }
 
+function openLab(): void {
+  void shell.openExternal(`${backend.baseUrl}/lab`)
+}
+
 function engineLabel(): string {
   const st = engineStatus
   if (!st) return 'Engine: looking…'
@@ -881,6 +885,8 @@ function registerShortcuts(): void {
       if (!result.ok) signal({ kind: 'hotkey', action: 'clipboard' })
     })
   })
+  // Presenter: the investigator's view of the same engine (cases, heatmaps, court report).
+  bind('CommandOrControl+Shift+F', openLab)
   // Presenter fallback: play the labelled demo recording through the real pipeline.
   bind('CommandOrControl+Shift+D', () => {
     showCompanionWindow()
@@ -1058,6 +1064,7 @@ if (!hasLock) {
         refreshTray()
       },
       engineLabel,
+      openLab,
       restartEngine: () => {
         void engine?.restart()
       },

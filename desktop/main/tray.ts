@@ -26,6 +26,7 @@ export interface TrayDependencies {
   toggleHideFromCapture: () => void
   /** One line about the local engine ("Engine ready on :8000", "Warming up…"). */
   engineLabel?: () => string
+  openLab?: () => void
   restartEngine?: () => void
   openEngineLog?: () => void
   /** Replay clips the engine offers (any consented *.wav dropped in the replay folder). */
@@ -133,6 +134,9 @@ export function createTray(deps: TrayDependencies): Tray {
               ]
             : []),
           { type: 'separator' },
+          ...(deps.openLab
+            ? [{ label: 'Open the Forensic Lab', accelerator: 'CommandOrControl+Shift+F', click: () => deps.openLab?.() }]
+            : []),
           ...(deps.restartEngine ? [{ label: 'Restart the engine', click: () => deps.restartEngine?.() }] : []),
           ...(deps.openEngineLog ? [{ label: 'Open the engine log', click: () => deps.openEngineLog?.() }] : []),
         ],
