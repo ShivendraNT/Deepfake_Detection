@@ -22,7 +22,7 @@ export const MASCOT_HEIGHT = 280
 export const BUBBLE_WIDTH = 360
 export const MASCOT_MARGIN = 24
 export const BUBBLE_MIN_HEIGHT = 96
-export const BUBBLE_MAX_HEIGHT = 480
+export const BUBBLE_MAX_HEIGHT = 680 // also capped by the screen's work area (index.ts)
 
 export interface WindowFactoryOptions {
   preloadPath: string
@@ -220,8 +220,12 @@ export function createWorkspaceWindow(preloadPath: string): BrowserWindow {
     title: 'Satya — Notebook',
     backgroundColor: '#070d12',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
+    // Windows / Linux would show Electron's default File/Edit/View bar: the Notebook has its own
+    // navigation, so the bar is hidden (Alt still reveals it for the keyboard shortcuts).
+    autoHideMenuBar: true,
     webPreferences: secureWebPreferences(preloadPath),
   })
+  if (process.platform !== 'darwin') win.setMenuBarVisibility(false)
   harden(win)
   load(win, { view: 'workspace' })
   win.once('ready-to-show', () => {

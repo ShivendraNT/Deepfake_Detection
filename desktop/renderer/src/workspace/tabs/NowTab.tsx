@@ -419,6 +419,13 @@ export default function NowTab({
             return (
               <div className="space-y-2">
                 <p className="text-[12px] font-medium">On your phone (same Wi-Fi)</p>
+                {/^https?:\/\/(127\.|localhost)/.test(base) ? (
+                  <p className={`max-w-[360px] text-[11px] leading-snug ${surface.muted}`}>
+                    A phone cannot open this laptop’s private address. Turn on{' '}
+                    <span className="font-medium">Tray ▸ Presenter ▸ Let an approver’s phone on this Wi-Fi confirm</span>{' '}
+                    and these codes switch to the Wi-Fi address.
+                  </p>
+                ) : null}
                 <div className="grid grid-cols-3 gap-2">
                   {phones.map((phone) => (
                     <div

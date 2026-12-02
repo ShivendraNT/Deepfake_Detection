@@ -118,6 +118,9 @@ export class BackendClient {
     }
   }
 
+  /** The supervisor's view of the engine, attached to every health answer. */
+  engineInfo?: () => HealthInfo['engine']
+
   /** True when the engine listens on the LAN (external `make live`, or phone approvals on). */
   lanReachable = true
 
@@ -211,6 +214,7 @@ export class BackendClient {
         video: raw.video ?? null,
         vendors: raw.vendors ?? 0,
         oob_url: this.config().oob_url,
+        engine: this.engineInfo?.(),
       }
     } catch (error) {
       return {
@@ -219,6 +223,7 @@ export class BackendClient {
         voice_model: false,
         vendors: 0,
         oob_url: this.config().oob_url,
+        engine: this.engineInfo?.(),
         error: messageOf(error),
       }
     }

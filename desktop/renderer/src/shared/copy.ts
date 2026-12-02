@@ -9,6 +9,8 @@
  * Rule: missing key in any language falls back to the English text, NEVER the raw key name.
  */
 
+import { reasonLabel } from '../companion/reasonLabels'
+
 export type Lang = 'en' | 'hinglish' | 'hi'
 
 export type CopyVars = Record<string, string | number | undefined>
@@ -812,7 +814,9 @@ export const COPY_TABLE: Record<string, CopyEntry> = {
 }
 
 /** Translates reason bullet points or signal codes dynamically into target language */
-export function translateReason(reason: string, lang: Lang = 'en'): string {
+export function translateReason(rawReason: string, lang: Lang = 'en'): string {
+  // Reason codes (VOICE_SUSPICIOUS…) are shown in words, never as raw identifiers.
+  const reason = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$/.test(rawReason.trim()) ? reasonLabel(rawReason.trim()) : rawReason
   if (lang === 'en') return reason
 
   const trimmed = reason.trim()

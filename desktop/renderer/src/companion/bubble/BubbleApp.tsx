@@ -183,7 +183,7 @@ export default function BubbleApp(): JSX.Element {
   }, [card])
 
   return (
-    <div className="flex min-h-screen w-full flex-col items-center justify-start overflow-hidden bg-transparent p-2">
+    <div className="flex h-screen w-full flex-col items-center justify-start overflow-y-auto overflow-x-hidden bg-transparent p-2 [scrollbar-width:thin]">
       <div ref={hostRef} className="flex w-full justify-center">
         <AnimatePresence mode="wait">
           {card ? (

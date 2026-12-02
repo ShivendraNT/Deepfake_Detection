@@ -262,7 +262,10 @@ function hideCard(cardId?: string): void {
 }
 
 function resizeBubble(height: number): void {
-  const next = Math.round(Math.min(Math.max(height, BUBBLE_MIN_HEIGHT), BUBBLE_MAX_HEIGHT))
+  // Cards may be taller than a fixed cap (the consent card is): fit them to the screen instead.
+  const area = mascotWindow && !mascotWindow.isDestroyed() ? (workAreaFor(mascotWindow) as Rect) : null
+  const cap = Math.min(BUBBLE_MAX_HEIGHT, area ? area.height - 16 : BUBBLE_MAX_HEIGHT)
+  const next = Math.round(Math.min(Math.max(height, BUBBLE_MIN_HEIGHT), cap))
   if (next === bubbleHeight) return
   bubbleHeight = next
   if (lastCard) placeBubbleWindow()
@@ -515,14 +518,14 @@ function engineLabel(): string {
   return `Engine: ${st.detail.split('\n')[0]}`
 }
 
-/** Health for the Notebook checklist, with the supervisor's view of the engine attached. */
+backend.engineInfo = () =>
+  engineStatus
+    ? { state: engineStatus.state, url: engineStatus.url, managed: engineStatus.managed, detail: engineStatus.detail }
+    : undefined
+
+/** Health for the Notebook checklist (the client attaches the supervisor's engine view). */
 async function sendHealth(): Promise<void> {
-  const health = await backend.healthInfo()
-  const st = engineStatus
-  signal({
-    kind: 'health',
-    health: st ? { ...health, engine: { state: st.state, url: st.url, managed: st.managed, detail: st.detail } } : health,
-  })
+  signal({ kind: 'health', health: await backend.healthInfo() })
 }
 
 function onEngineStatus(status: EngineStatus): void {
