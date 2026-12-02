@@ -5,6 +5,7 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 
 import type {
+  EmployeeInfo,
   AppConfig,
   BridgeResult,
   BubbleCard,
@@ -114,6 +115,7 @@ const api: CompanionBridge & {
   setUserMode: (mode: UserMode, scopes?: Scopes) =>
     ipcRenderer.invoke('companion:set-user-mode', mode, scopes) as Promise<BridgeResult<CompanionState>>,
   getPrefs: () => ipcRenderer.invoke('companion:get-prefs') as Promise<Prefs>,
+  listEmployees: () => ipcRenderer.invoke('companion:employees') as Promise<BridgeResult<EmployeeInfo[]>>,
   setPrefs: (patch: Partial<Prefs>) =>
     ipcRenderer.invoke('companion:set-prefs', patch) as Promise<Prefs>,
   openExternal: (url: string) =>

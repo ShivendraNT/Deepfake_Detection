@@ -3,6 +3,7 @@
 import { app, BrowserWindow, clipboard, ipcMain, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 
 import type {
+  EmployeeInfo,
   BridgeResult,
   BubbleCard,
   CallStarted,
@@ -213,6 +214,12 @@ export function registerIpc(deps: IpcDependencies): void {
         : 'application/octet-stream'
     const caseId = typeof rawCaseId === 'string' && rawCaseId.length > 0 ? rawCaseId : null
     return wrap(() => backend.submitFile(filename, type, bytes, caseId))
+  })
+
+  handle('companion:employees', (event) => {
+    const refused = refuseUntrusted<EmployeeInfo[]>(event)
+    if (refused) return refused
+    return wrap(() => deps.backend.listEmployees())
   })
 
   handle('companion:examine-file', (event, ...args) => {

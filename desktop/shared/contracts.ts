@@ -345,6 +345,8 @@ export interface CompanionBridge extends FinaleBridge {
   resizeBubble(height: number): void
   setUserMode(mode: UserMode, scopes?: Scopes): Promise<BridgeResult<CompanionState>>
   getPrefs(): Promise<Prefs>
+  /** People in the engine's employee directory (for "who is at this desk"). */
+  listEmployees?(): Promise<BridgeResult<EmployeeInfo[]>>
   setPrefs(patch: Partial<Prefs>): Promise<Prefs>
   /** Main allow-lists `tel:1930`, `mailto:` and `https://cybercrime.gov.in`. */
   openExternal(url: string): Promise<void>
@@ -553,6 +555,8 @@ export interface Prefs {
   replay_clip?: string
   /** Presenter: bind the engine to the LAN so an approver's phone can open its page. */
   phone_approvals?: boolean
+  /** Who sits at this desk (an employee id from the engine's directory). */
+  user_id?: string
   position?: { x: number; y: number }
   size?: 'S' | 'M' | 'L'
   sound?: boolean
@@ -689,6 +693,13 @@ export interface VideoHealth {
   error: string | null
   model: string | null
   calibrated?: boolean
+}
+
+export interface EmployeeInfo {
+  employee_id: string
+  name: string
+  title: string
+  roles: string[]
 }
 
 /** The local engine as the app's supervisor sees it (desktop/main/engine.ts). */

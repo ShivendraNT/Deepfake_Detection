@@ -503,6 +503,17 @@ async function refreshReplayClips(): Promise<void> {
   refreshTray()
 }
 
+/** Act as the person chosen in Settings (falls back to the engine's default demo identity). */
+async function applyIdentity(userId: string | undefined): Promise<void> {
+  if (!userId) return
+  try {
+    const person = (await backend.listEmployees()).find((e) => e.employee_id === userId)
+    if (person) backend.setIdentity(person)
+  } catch {
+    // engine not up yet: applied again when it is ready
+  }
+}
+
 function openLab(): void {
   void shell.openExternal(`${backend.baseUrl}/lab`)
 }
@@ -558,6 +569,7 @@ function onEngineStatus(status: EngineStatus): void {
   backend.lanReachable = !status.managed || prefs.phone_approvals === true || Boolean(process.env.SATYAPAN_ENGINE_HOST)
   broadcast('companion:engine', status)
   if (status.state === 'ready') {
+    void applyIdentity(prefs.user_id)
     if (statusLine.startsWith('Engine') || statusLine.startsWith('Starting')) setStatus(USER_MODE_LABELS[userMode])
     void refreshReplayClips()
     void sendHealth()
@@ -1036,6 +1048,7 @@ if (!hasLock) {
       getPrefs: () => prefs,
       setPrefs: (patch) => {
         prefs = writePrefs(patch)
+        if (patch.user_id) void applyIdentity(patch.user_id)
         if (patch.position && mascotWindow) mascotWindow.setPosition(patch.position.x, patch.position.y)
         if (patch.hide_from_capture !== undefined) applyContentProtection()
         return prefs

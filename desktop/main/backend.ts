@@ -9,6 +9,7 @@
 import { networkInterfaces } from 'node:os'
 
 import type {
+  EmployeeInfo,
   AppConfig,
   CaseSummary,
   CommandResult,
@@ -86,8 +87,8 @@ function messageOf(error: unknown): string {
 
 export class BackendClient {
   baseUrl: string
-  readonly demoUser: string
-  readonly demoRole: string
+  demoUser: string
+  demoRole: string
   private controller: AbortController | null = null
   private lastEventId: string | null = null
   private stopped = false
@@ -126,6 +127,19 @@ export class BackendClient {
 
   /** True when the engine listens on the LAN (external `make live`, or phone approvals on). */
   lanReachable = true
+
+  /** The engine's employee directory (names, titles, roles). */
+  async listEmployees(): Promise<EmployeeInfo[]> {
+    return this.request('/employees')
+  }
+
+  /** Act as this person from now on; the role is the one Satya needs (maker first). */
+  setIdentity(employee: EmployeeInfo): void {
+    this.demoUser = employee.employee_id
+    const roles = employee.roles.map((r) => r.toLowerCase())
+    this.demoRole = roles.includes('maker') ? 'maker' : roles[0] ?? 'maker'
+    this.reconnect()
+  }
 
   /** The engine moved (the supervisor picked another port): later requests go there. */
   setBaseUrl(url: string): void {

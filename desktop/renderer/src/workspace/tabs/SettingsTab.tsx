@@ -7,7 +7,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-import { DEFAULT_SCOPES, type AppConfig, type Lang, type Prefs, type Scopes } from '../../../../shared/contracts'
+import { DEFAULT_SCOPES, type AppConfig, type EmployeeInfo, type Lang, type Prefs, type Scopes } from '../../../../shared/contracts'
 import { api } from '../../shared/api'
 // qrcode@1.5.4 ships no TypeScript declarations; Vite still resolves the runtime package.
 // @ts-expect-error - the package has no bundled types and this project does not add @types/qrcode.
@@ -160,6 +160,30 @@ export default function SettingsTab(): JSX.Element {
     }
   }, [oobUrl])
 
+  const [people, setPeople] = useState<EmployeeInfo[]>([])
+  useEffect(() => {
+    // The Notebook can open before the engine answers: keep asking (briefly) until it does.
+    let active = true
+    let timer: number | undefined
+    const load = (attempt: number): void => {
+      void api
+        .listEmployees?.()
+        .then((result) => {
+          if (!active) return
+          if (result.ok && result.data.length > 0) setPeople(result.data)
+          else if (attempt < 30) timer = window.setTimeout(() => load(attempt + 1), 2000)
+        })
+        .catch(() => {
+          if (active && attempt < 30) timer = window.setTimeout(() => load(attempt + 1), 2000)
+        })
+    }
+    load(0)
+    return () => {
+      active = false
+      if (timer) window.clearTimeout(timer)
+    }
+  }, [])
+
   async function update(patch: Partial<Prefs>): Promise<void> {
     setPrefs((current) => ({ ...DEFAULT_PREFS, ...current, ...patch }))
     try {
@@ -217,6 +241,26 @@ export default function SettingsTab(): JSX.Element {
           </SettingRow>
         </div>
       </Section>
+
+      {people.length > 0 ? (
+        <Section
+          title="At this desk"
+          description="Who uses this laptop. Payments and calls are checked as this person, with their role from the directory."
+        >
+          <select
+            aria-label="Who is at this desk"
+            value={prefs.user_id ?? config?.demoUser ?? ''}
+            onChange={(event) => void update({ user_id: event.target.value })}
+            className={`${focusRing} w-full max-w-[420px] rounded-[10px] border px-3 py-2 text-[13px] ${surface.line} ${inset}`}
+          >
+            {people.map((person) => (
+              <option key={person.employee_id} value={person.employee_id}>
+                {person.name} — {person.title}
+              </option>
+            ))}
+          </select>
+        </Section>
+      ) : null}
 
       <Section title="Language" description="Satya's cards and explanations follow this choice.">
         <div className={`inline-flex items-center gap-1 rounded-[10px] border p-1 ${surface.line} ${inset}`}>
