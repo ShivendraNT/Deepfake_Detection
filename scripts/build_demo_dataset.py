@@ -553,6 +553,13 @@ def build(args: argparse.Namespace) -> None:
                 "scenario": SCENARIO, "items": items,
                 "notes": NOTES}  # fmt: skip
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False))
+    # Media of real people (and every audio/video file) move to .cache: never in data/, never in git.
+    from satyapan.forensics.demo import LOCAL_DIR, is_local_only
+
+    LOCAL_DIR.mkdir(parents=True, exist_ok=True)
+    for it in items:
+        if is_local_only(it["file"]) and (OUT / it["file"]).exists():
+            shutil.move(str(OUT / it["file"]), LOCAL_DIR / it["file"])
     print(f"wrote {len(items)} exhibits to {OUT}")
 
 
@@ -560,7 +567,9 @@ def check() -> int:
     m = json.loads((OUT / "manifest.json").read_text())
     bad = 0
     for it in m["items"]:
-        p = OUT / it["file"]
+        from satyapan.forensics.demo import demo_file
+
+        p = demo_file(it["file"], OUT)
         ok = p.exists() and sha256(p) == it["sha256"]
         bad += not ok
         print(("ok  " if ok else "BAD ") + it["file"])

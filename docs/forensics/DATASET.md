@@ -8,7 +8,7 @@ dashboard ("Load demo case") and the input of `make lab-benchmark`.
 the AI "officer" portrait with its Content Credentials, its WhatsApp copy) and the manifest are
 committed. Media of real people — the UniData participants' videos and photo, LJSpeech
 recordings and the LJSpeech-trained TTS voice — are **never committed** (AGENTS.md data
-hygiene); `make demo-dataset` downloads and builds them locally (`scripts/build_demo_dataset.py`,
+hygiene); `make demo-dataset` downloads and builds them locally into `.cache/forensics-demo/` (`scripts/build_demo_dataset.py`,
 fixed seeds; network needed once) and `make demo-dataset-check` verifies every file against the
 manifest hashes. The committed, signed portrait is kept byte for byte; `--resign` regenerates it
 with `scripts/make_ai_portrait.py` (separate environment, SD-Turbo).
