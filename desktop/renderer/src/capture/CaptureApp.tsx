@@ -23,6 +23,7 @@ import { ENGINE_LOST_REASON as ENGINE_LOST } from '../../../shared/contracts'
 
 import { startPipeline, stopPipeline } from './pipeline'
 import { startReplay, stopReplay } from './replay'
+import { setApiBase } from './pipeline'
 import { startVideo, stopVideo } from './videoFrames'
 
 const NO_AUDIO_TIMEOUT_MS = 4000
@@ -34,6 +35,7 @@ type CaptureCommand =
       source: 'loopback' | 'replay'
       replay_url?: string
       video?: boolean
+      api_base?: string
     }
   | { action: 'stop' }
 
@@ -197,7 +199,10 @@ export default function CaptureApp(): JSX.Element {
     const off = bridge().onCaptureCommand?.((command) => {
       if (command.action === 'stop') {
         void stop(true)
-      } else if (command.source === 'replay') {
+        return
+      }
+      if (command.api_base) setApiBase(command.api_base)
+      if (command.source === 'replay') {
         void startDemoReplay(command.call_id, command.replay_url ?? '')
       } else {
         void startLoopback(command.call_id, command.video === true)

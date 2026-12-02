@@ -363,8 +363,8 @@ export default function NowTab({
             <CheckRow
               ok={health ? health.backend : null}
               title="Local engine"
-              detail={health?.backend ? 'Connected on 127.0.0.1:8000. Bands come only from the policy engine.' : 'Not reachable.'}
-              fix="make run"
+              detail={engineDetail(health)}
+              fix={health?.engine?.managed === false ? 'make run' : 'Tray ▸ Presenter ▸ Restart the engine'}
             />
             <CheckRow
               ok={asrOk}
@@ -397,7 +397,9 @@ export default function NowTab({
                   ? `Installed (${health.video.model ?? 'model'}). Looks at the caller's face only after you say yes; it can only raise the band.${
                       health.video.calibrated ? '' : ' Not yet calibrated on our own webcam calls.'
                     }`
-                  : `Not installed${health?.video?.error ? ` (${health.video.error})` : ''}. Calls are still listened to.`
+                  : health?.video?.loading
+                    ? 'Loading the face model in the background…'
+                    : `Not installed${health?.video?.error ? ` (${health.video.error})` : ''}. Calls are still listened to.`
               }
               fix="uv sync --extra video && make video-models"
             />
@@ -527,4 +529,15 @@ export default function NowTab({
       </div>
     </div>
   )
+}
+
+/** One honest line about the local engine for the setup checklist. */
+function engineDetail(health: HealthInfo | null | undefined): string {
+  const engine = health?.engine
+  const where = engine?.url ? engine.url.replace(/^https?:\/\//, '') : '127.0.0.1'
+  if (health?.backend) {
+    return `${engine?.managed ? 'Started by Satya' : 'Connected'} on ${where}. Bands come only from the policy engine.`
+  }
+  if (engine && engine.state !== 'failed') return `${engine.detail}…`
+  return engine?.detail ? `Not running: ${engine.detail.split('\n')[0]}` : 'Not reachable.'
 }

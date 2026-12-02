@@ -62,10 +62,12 @@ export interface IpcDependencies {
  * NCRP portal, or the local engine's "money already sent?" page for the human. Nothing else, and never with a message-supplied phone number.
  */
 export const LOCAL_CHECK_PAGE = 'http://127.0.0.1:8000/check#money'
+/** The same page wherever the supervisor started the engine (it may pick another port). */
+const LOCAL_CHECK_PATTERN = /^http:\/\/127\.0\.0\.1:\d{2,5}\/check#money$/
 
 export function isAllowedExternal(url: string): boolean {
   if (url === 'tel:1930') return true
-  if (url === LOCAL_CHECK_PAGE) return true // the engine's own Scam Check page (drafts only)
+  if (LOCAL_CHECK_PATTERN.test(url)) return true // the engine's own Scam Check page (drafts only)
   if (/^mailto:[^\s]+@[^\s]+$/i.test(url)) return true
   return /^https:\/\/cybercrime\.gov\.in(?:\/|$)/i.test(url)
 }

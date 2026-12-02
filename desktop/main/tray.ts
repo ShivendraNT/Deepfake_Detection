@@ -24,6 +24,14 @@ export interface TrayDependencies {
   checkClipboard: () => void
   hideFromCapture: () => boolean
   toggleHideFromCapture: () => void
+  /** One line about the local engine ("Engine ready on :8000", "Warming up…"). */
+  engineLabel?: () => string
+  restartEngine?: () => void
+  openEngineLog?: () => void
+  /** Replay clips the engine offers (any consented *.wav dropped in the replay folder). */
+  replayClips?: () => string[]
+  replayClip?: () => string | null
+  setReplayClip?: (name: string) => void
 }
 
 /**
@@ -63,6 +71,7 @@ export function createTray(deps: TrayDependencies): Tray {
     tray.setToolTip(`Satya — ${USER_MODE_LABELS[mode]}`)
     const items: MenuItemConstructorOptions[] = [
       { label: `Satya — ${deps.statusLabel()}`, enabled: false },
+      ...(deps.engineLabel ? [{ label: deps.engineLabel(), enabled: false } as MenuItemConstructorOptions] : []),
       { type: 'separator' },
       watching
         ? { label: 'Sleep (stop everything)', accelerator: 'CommandOrControl+Shift+.', click: () => deps.setMode('SLEEPING') }
@@ -90,12 +99,30 @@ export function createTray(deps: TrayDependencies): Tray {
             enabled: watching && !deps.inCall(),
             click: () => deps.playDemoCall(),
           },
+          ...((deps.replayClips?.().length ?? 0) > 1
+            ? [
+                {
+                  label: 'Replay clip',
+                  submenu: (deps.replayClips?.() ?? []).map(
+                    (name): MenuItemConstructorOptions => ({
+                      label: name.replace(/\.wav$/, '').replace(/_/g, ' '),
+                      type: 'radio',
+                      checked: deps.replayClip?.() === name,
+                      click: () => deps.setReplayClip?.(name),
+                    }),
+                  ),
+                } as MenuItemConstructorOptions,
+              ]
+            : []),
           {
             label: 'Hide Satya from screen sharing & recordings',
             type: 'checkbox',
             checked: deps.hideFromCapture(),
             click: () => deps.toggleHideFromCapture(),
           },
+          { type: 'separator' },
+          ...(deps.restartEngine ? [{ label: 'Restart the engine', click: () => deps.restartEngine?.() }] : []),
+          ...(deps.openEngineLog ? [{ label: 'Open the engine log', click: () => deps.openEngineLog?.() }] : []),
         ],
       },
       { type: 'separator' },

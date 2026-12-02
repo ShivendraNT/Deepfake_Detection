@@ -11,6 +11,7 @@ import queue
 import re
 from collections.abc import Iterator
 from datetime import datetime
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, UploadFile
@@ -50,6 +51,8 @@ from satyapan.api.companion.service import (
 )
 from satyapan.api.state import AppState
 from satyapan.contracts.enums import Role
+
+_REPLAY_NAME = re.compile(r"[a-z0-9_]{1,64}\.wav")
 
 router = APIRouter(prefix="/companion", tags=["companion"])
 
@@ -276,19 +279,32 @@ def text_check(
     return ScreenTextResponse(finding=finding)
 
 
+def _replay_folders() -> list[Path]:
+    root = Path(__file__).resolve().parents[4]
+    extra = os.environ.get("SATYAPAN_REPLAY_DIR")
+    return [*([Path(extra)] if extra else []), root / ".cache" / "replay"]
+
+
+@router.get("/replays")
+def list_replays() -> dict[str, object]:
+    """The presenter's replay clips: every `*.wav` in the replay folders whose name is safe to
+    serve. The app lists them instead of assuming one file name."""
+    names: list[str] = []
+    for folder in _replay_folders():
+        if folder.is_dir():
+            names += [
+                p.name for p in sorted(folder.glob("*.wav")) if _REPLAY_NAME.fullmatch(p.name)
+            ]
+    return {"clips": list(dict.fromkeys(names)), "default": "cfo_call_en.wav"}
+
+
 @router.get("/replay/{name}")
 def replay_audio(name: str) -> FileResponse:
     """The labelled DEMO REPLAY recording for the presenter fallback (local file, never real
     media). Generate it with `make demo-audio`, or drop a consented take with the same name."""
-    from pathlib import Path
-
-    if not re.fullmatch(r"[a-z0-9_]{1,64}\.wav", name):
+    if not _REPLAY_NAME.fullmatch(name):
         raise HTTPException(status_code=400, detail="bad replay name")
-    root = Path(__file__).resolve().parents[4]
-    folders = (
-        [Path(os.environ["SATYAPAN_REPLAY_DIR"])] if os.environ.get("SATYAPAN_REPLAY_DIR") else []
-    )
-    for folder in [*folders, root / ".cache" / "replay"]:
+    for folder in _replay_folders():
         path = folder / name
         if path.is_file():
             return FileResponse(path, media_type="audio/wav")

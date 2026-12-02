@@ -85,7 +85,7 @@ function messageOf(error: unknown): string {
 }
 
 export class BackendClient {
-  readonly baseUrl: string
+  baseUrl: string
   readonly demoUser: string
   readonly demoRole: string
   private controller: AbortController | null = null
@@ -104,8 +104,9 @@ export class BackendClient {
 
   config(): AppConfig {
     const localIp = getLocalIp()
+    const port = new URL(this.baseUrl).port || '8000'
     const defaultOobUrl =
-      localIp !== '127.0.0.1' ? `http://${localIp}:8000/oob` : `${this.baseUrl}/oob`
+      localIp !== '127.0.0.1' ? `http://${localIp}:${port}/oob` : `${this.baseUrl}/oob`
     return {
       backendUrl: this.baseUrl,
       demoUser: this.demoUser,
@@ -114,6 +115,11 @@ export class BackendClient {
       version: '1.0.0',
       oob_url: process.env.SATYAPAN_OOB_URL ?? defaultOobUrl,
     }
+  }
+
+  /** The engine moved (the supervisor picked another port): later requests go there. */
+  setBaseUrl(url: string): void {
+    this.baseUrl = url.replace(/\/$/, '')
   }
 
   private headers(): Record<string, string> {
@@ -410,6 +416,11 @@ export class BackendClient {
       if (this.stopped) return
       await new Promise((resolve) => setTimeout(resolve, RECONNECT_MS))
     }
+  }
+
+  /** Drop the current event stream so the loop reconnects at once (e.g. to a new base URL). */
+  reconnect(): void {
+    this.controller?.abort()
   }
 
   disconnect(): void {

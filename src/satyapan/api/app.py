@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import re
 import threading
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -48,6 +49,27 @@ def _warm_speech_engine(state: AppState) -> None:
     threading.Thread(target=run, name="model-warmup", daemon=True).start()
 
 
+def _exit_with_parent() -> None:
+    """Started by the desktop app (SATYAPAN_PARENT_PID): exit when that app is gone, even after
+    a hard kill, so no orphan engine keeps the port. POSIX only; Windows ends the child itself."""
+    raw = os.environ.get("SATYAPAN_PARENT_PID", "")
+    if not raw.isdigit() or os.name != "posix":
+        return
+    parent = int(raw)
+
+    def watch() -> None:
+        while True:
+            time.sleep(2.0)
+            try:
+                os.kill(parent, 0)
+            except ProcessLookupError:
+                os._exit(0)
+            except PermissionError:
+                continue  # exists, owned by someone else
+
+    threading.Thread(target=watch, name="parent-watch", daemon=True).start()
+
+
 _LAB_DEV_ORIGINS = {
     f"http://{h}:{p}" for h in ("127.0.0.1", "localhost") for p in (5173, 5174, 5175)
 }
@@ -75,6 +97,7 @@ def create_app(settings: Settings | None = None, state: AppState | None = None) 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         _warm_speech_engine(app.state.satyapan)
+        _exit_with_parent()
         yield
 
     app = FastAPI(

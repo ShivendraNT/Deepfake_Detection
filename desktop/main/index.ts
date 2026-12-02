@@ -61,6 +61,7 @@ import type {
 } from '../shared/contracts'
 import { DEFAULT_SCOPES, USER_MODE_LABELS } from '../shared/contracts'
 import { BackendClient, type LiveBusEvent } from './backend'
+import { EngineSupervisor, type EngineStatus } from './engine'
 import { registerCapture, sendCaptureCommand, type CaptureStatus } from './capture'
 import { registerIpc } from './ipc'
 import { MeetingWatcher } from './meetings'
@@ -83,6 +84,9 @@ import {
 } from './windows'
 
 const backend = new BackendClient()
+let engine: EngineSupervisor | null = null
+let engineStatus: EngineStatus | null = null
+let replayClips: string[] = []
 const preloadPath = join(__dirname, '../preload/index.js')
 
 const SCREEN_GUARD_MS = 7000
@@ -451,8 +455,65 @@ function onLiveEvent(event: LiveBusEvent): void {
   })
 }
 
+/** The presenter's replay clip: the one chosen in the tray, else the first the engine lists. */
 function replayUrl(): string {
-  return `${backend.baseUrl}/companion/replay/cfo_call_en.wav`
+  const pick = prefs.replay_clip && replayClips.includes(prefs.replay_clip) ? prefs.replay_clip : null
+  const name = pick ?? replayClips[0] ?? 'cfo_call_en.wav'
+  return `${backend.baseUrl}/companion/replay/${encodeURIComponent(name)}`
+}
+
+async function refreshReplayClips(): Promise<void> {
+  try {
+    const body = (await fetch(`${backend.baseUrl}/companion/replays`, { signal: AbortSignal.timeout(3000) }).then((r) =>
+      r.json(),
+    )) as { clips?: unknown }
+    replayClips = Array.isArray(body.clips) ? body.clips.filter((c): c is string => typeof c === 'string') : []
+  } catch {
+    replayClips = []
+  }
+  refreshTray()
+}
+
+function engineLabel(): string {
+  const st = engineStatus
+  if (!st) return 'Engine: looking…'
+  const port = (() => {
+    try {
+      return new URL(st.url).port
+    } catch {
+      return ''
+    }
+  })()
+  if (st.state === 'ready') return `Engine ready on :${port}${st.managed ? '' : ' (external)'}`
+  if (st.state === 'failed') return 'Engine: not running — see Presenter ▸ engine log'
+  return `Engine: ${st.detail.split('\n')[0]}`
+}
+
+/** Health for the Notebook checklist, with the supervisor's view of the engine attached. */
+async function sendHealth(): Promise<void> {
+  const health = await backend.healthInfo()
+  const st = engineStatus
+  signal({
+    kind: 'health',
+    health: st ? { ...health, engine: { state: st.state, url: st.url, managed: st.managed, detail: st.detail } } : health,
+  })
+}
+
+function onEngineStatus(status: EngineStatus): void {
+  const moved = status.url !== backend.baseUrl
+  engineStatus = status
+  backend.setBaseUrl(status.url)
+  broadcast('companion:engine', status)
+  if (status.state === 'ready') {
+    if (statusLine.startsWith('Engine') || statusLine.startsWith('Starting')) setStatus(USER_MODE_LABELS[userMode])
+    void refreshReplayClips()
+    void sendHealth()
+  } else if (status.state !== 'probing') {
+    void sendHealth()
+    setStatus(status.state === 'failed' ? 'Engine not running' : 'Starting the engine…')
+  }
+  if (moved) backend.reconnect()
+  refreshTray()
 }
 
 async function startCall(source: CaptureSourceKind): Promise<BridgeResult<CallStarted>> {
@@ -481,6 +542,7 @@ async function startCall(source: CaptureSourceKind): Promise<BridgeResult<CallSt
       source: kind,
       replay_url: kind === 'replay' ? replayUrl() : undefined,
       video,
+      api_base: backend.baseUrl,
     })
     if (video) {
       signal({
@@ -641,7 +703,7 @@ async function setUserMode(mode: UserMode, nextScopes?: Scopes): Promise<BridgeR
       showCompanionWindow()
       startWatchers()
       setStatus('Watching')
-      void backend.healthInfo().then((health) => signal({ kind: 'health', health }))
+      void sendHealth()
       return { ok: true, data: state }
     }
 
@@ -698,6 +760,7 @@ async function quit(): Promise<void> {
   ])
   stopCursorFeed()
   backend.disconnect()
+  await Promise.race([engine?.stop(), new Promise((resolve) => setTimeout(resolve, 3500))])
   for (const win of [mascotWindow, bubbleWindow, workspaceWindow, captureWindow]) {
     if (win && !win.isDestroyed()) {
       win.removeAllListeners('close')
@@ -963,22 +1026,48 @@ if (!hasLock) {
         applyContentProtection()
         refreshTray()
       },
+      engineLabel,
+      restartEngine: () => {
+        void engine?.restart()
+      },
+      openEngineLog: () => {
+        const log = engineStatus?.logPath ?? join(app.getPath('logs'), 'engine.log')
+        void shell.openPath(log)
+      },
+      replayClips: () => replayClips,
+      replayClip: () => (prefs.replay_clip && replayClips.includes(prefs.replay_clip) ? prefs.replay_clip : replayClips[0] ?? null),
+      setReplayClip: (name: string) => {
+        prefs = writePrefs({ replay_clip: name })
+        refreshTray()
+      },
     })
 
     registerShortcuts()
+
+    engine = new EngineSupervisor({
+      preferredUrl: process.env.SATYAPAN_API_URL ?? 'http://127.0.0.1:8000',
+      logDir: app.getPath('logs'),
+      searchFrom: [app.getAppPath(), process.cwd(), process.resourcesPath ?? ''].filter(Boolean),
+      onStatus: onEngineStatus,
+    })
+    void engine.start()
 
     void backend.connect({
       onEvent: handleEvent,
       onConnection: (status) => {
         broadcast('companion:connection', status)
-        if (!status.connected) setStatus('Engine offline — run `make run`')
-        else if (statusLine.startsWith('Engine offline')) setStatus(USER_MODE_LABELS[userMode])
+        if (!status.connected) {
+          if (engineStatus?.state === 'ready') setStatus('Engine reconnecting…')
+        } else if (statusLine.startsWith('Engine')) setStatus(USER_MODE_LABELS[userMode])
       },
       onTrayRequest: () => undefined,
       onHotkey: () => undefined,
     })
   })
 
+  for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) {
+    process.on(sig, () => void quit())
+  }
   app.on('activate', showCompanionWindow)
   app.on('window-all-closed', () => {
     // Tray app: keep running until the user chooses Quit.

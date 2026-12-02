@@ -24,6 +24,8 @@ export type CaptureCommand =
       replay_url?: string
       /** Finale video check: keep the screen video track and sample frames (consented scope). */
       video?: boolean
+      /** Where the engine listens (the supervisor may have picked another port). */
+      api_base?: string
     }
   | { action: 'stop' }
 

@@ -429,7 +429,7 @@ export function useSatya(options: SatyaOptions = {}): SatyaController {
           await api.openExternal('tel:1930')
           return
         case 'open_check':
-          await api.openExternal('http://127.0.0.1:8000/check#money')
+          await api.openExternal(`${(await api.getConfig().catch(() => null))?.backendUrl ?? 'http://127.0.0.1:8000'}/check#money`)
           return
         case 'open_notebook':
           await api.openWorkspace('now')

@@ -20,7 +20,13 @@ import { classifyWindows } from './lib/voice_rules.js'
 import { UtteranceSegmenter, type Utterance } from './segmenter'
 import { encodeWav } from './wav'
 
-export const API_BASE = 'http://127.0.0.1:8000'
+/** The local engine. Main sends the real address with every start command. */
+export let API_BASE = 'http://127.0.0.1:8000'
+
+/** Accept only a loopback http URL: capture audio never leaves this machine. */
+export function setApiBase(url: string): void {
+  if (/^http:\/\/127\.0\.0\.1:\d{2,5}$/.test(url.replace(/\/$/, ''))) API_BASE = url.replace(/\/$/, '')
+}
 
 const SAMPLE_RATE = 16000
 const WINDOW_SECONDS = 5

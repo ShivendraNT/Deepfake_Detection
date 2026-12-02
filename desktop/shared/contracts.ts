@@ -545,6 +545,8 @@ export interface Prefs {
   hide_from_capture?: boolean
   /** Speech language for calls: English, Hindi, or auto-detect (routing only). */
   call_language?: 'en' | 'hi' | 'auto'
+  /** Presenter: which replay clip the demo call plays (a name from /companion/replays). */
+  replay_clip?: string
   position?: { x: number; y: number }
   size?: 'S' | 'M' | 'L'
   sound?: boolean
@@ -676,9 +678,20 @@ export interface AsrHealth {
 
 export interface VideoHealth {
   ready: boolean
+  /** The model is being loaded in the background (health never waits for it). */
+  loading?: boolean
   error: string | null
   model: string | null
   calibrated?: boolean
+}
+
+/** The local engine as the app's supervisor sees it (desktop/main/engine.ts). */
+export interface EngineInfo {
+  state: 'probing' | 'starting' | 'ready' | 'restarting' | 'failed' | 'stopped'
+  url: string
+  /** Started by this app (and stopped when it quits). */
+  managed: boolean
+  detail: string
 }
 
 export interface HealthInfo {
@@ -689,6 +702,7 @@ export interface HealthInfo {
   vendors: number
   oob_url?: string
   error?: string
+  engine?: EngineInfo
 }
 
 /** Local signals from main (OS-side) to the renderer windows. Never sent to the backend. */
