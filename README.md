@@ -71,6 +71,15 @@ make check                                       # lint + types + every test
 A workstation without a model still runs: the affected technique reports *unavailable*, the
 verdict lists it under "could not be checked", and nothing is guessed.
 
+**Satya, the desktop companion** (the citizen / finance-desk side of the same engine) is one
+command; it starts and supervises the engine itself, so there is no second terminal:
+
+```bash
+make app              # or: cd desktop && npm ci && npm run dev
+```
+
+Presenting it: [docs/PRESENTER.md](docs/PRESENTER.md).
+
 ## How a verdict is reached
 
 1. **Intake** — MD5, SHA-1 and SHA-256 of the raw bytes first; format from magic bytes (a
