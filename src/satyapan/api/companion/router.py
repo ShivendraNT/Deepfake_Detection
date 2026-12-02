@@ -14,6 +14,7 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, StreamingResponse
 
 from satyapan.api.auth import Actor, get_actor, get_state
@@ -78,7 +79,7 @@ def health(state: AppState = Depends(get_state)) -> dict[str, object]:
         # Finale readiness: can Satya hear (speech engine) and judge voices (model files)?
         "asr": state.asr_status(),
         "voice_model": _voice_model_present(),
-        "video": state.video_status(),
+        "video": state.video_status(load=False),
         "vendors": len(state.master.vendors),
     }
 
@@ -225,7 +226,10 @@ async def upload_file(
     """Hand Satya one file. Hash first, then detectors; the policy engine sets the band."""
     data = await file.read()
     try:
-        return _service(state).submit_file(
+        # Detectors (voice, face, video) take seconds: run them off the event loop so live
+        # captions, the event stream and health checks keep flowing meanwhile.
+        return await run_in_threadpool(
+            _service(state).submit_file,
             state,
             filename=file.filename,
             media_type=file.content_type or "application/octet-stream",

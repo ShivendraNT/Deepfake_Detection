@@ -29,21 +29,23 @@ _TASK_RE = re.compile(r"(T\d{2})")
 
 
 def _warm_speech_engine(state: AppState) -> None:
-    """`make run` sets SATYAPAN_ASR_WARMUP=1: load Whisper now, in the background, so the first
-    sentence of the demo call is not slow. Off by default (tests never load a model)."""
-    if os.environ.get("SATYAPAN_ASR_WARMUP") != "1":
-        return
-    warm = getattr(state.transcriber(), "warm_up", None)
-    if warm is None:
+    """`make run` and the desktop app set SATYAPAN_WARMUP=1 (or the older SATYAPAN_ASR_WARMUP=1):
+    load Whisper, the voice, face and video models now, in the background, so the first call,
+    voice note or photo is not the slow one. Off by default (tests never load a model)."""
+    if "1" not in (os.environ.get("SATYAPAN_WARMUP"), os.environ.get("SATYAPAN_ASR_WARMUP")):
         return
 
     def run() -> None:
-        try:
-            warm()
-        except Exception:  # noqa: BLE001 - the error is reported by /companion/health
-            return
+        for name in ("transcriber", "voice_scorer", "image_checker", "video", "text_model"):
+            try:
+                model = getattr(state, name)()
+                warm = getattr(model, "warm_up", None)
+                if callable(warm):
+                    warm()
+            except Exception:  # noqa: BLE001 - each error is reported by /companion/health
+                continue
 
-    threading.Thread(target=run, name="asr-warmup", daemon=True).start()
+    threading.Thread(target=run, name="model-warmup", daemon=True).start()
 
 
 _LAB_DEV_ORIGINS = {

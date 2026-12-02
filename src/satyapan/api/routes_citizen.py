@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
@@ -110,7 +111,9 @@ async def scam_check_file(
 
     data = await file.read()
     try:
-        out = citizen_check(state, data, file.filename, file.content_type or "", lang)
+        out = await run_in_threadpool(
+            citizen_check, state, data, file.filename, file.content_type or "", lang
+        )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     finally:

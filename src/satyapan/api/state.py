@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -28,6 +29,7 @@ class AppState:
     _store: Any = None  # T09: BlobStore
     _seal: Any = None  # C14 Satyapan Seal: SealServices (needs the `seal` extra)
     _companion: Any = None  # T25: CompanionService
+    _load_locks: dict[str, Any] = field(default_factory=dict, repr=False, compare=False)
     _transcriber: Any = None  # finale: the shared local speech engine (see transcriber())
     transcriber_override: Transcriber | None = None  # tests inject FakeTranscriber here
     _video: Any = None  # finale: VideoAnalyzer, or False when unavailable on this machine
@@ -91,6 +93,24 @@ class AppState:
             self._seal = SealServices.build()
         return self._seal
 
+    def _loading(self, name: str) -> Any:
+        """A lock per model: loading Whisper never makes a health check wait for it."""
+        return self._load_locks.setdefault(name, threading.Lock())
+
+    def preload(self, name: str) -> None:
+        """Load one model in a background thread unless it is loaded or already loading."""
+        lock = self._loading(name if name != "image_checker" else "image")
+        if lock.locked():
+            return
+
+        def run() -> None:
+            try:
+                getattr(self, name)()
+            except Exception:  # noqa: BLE001 - the status accessors report the error
+                return
+
+        threading.Thread(target=run, name=f"preload-{name}", daemon=True).start()
+
     def transcriber(self) -> Any:
         """The one speech engine for live calls and voice notes.
 
@@ -100,10 +120,11 @@ class AppState:
         """
         if self.transcriber_override is not None:
             return self.transcriber_override
-        if self._transcriber is None:
-            from satyapan.adapters.transcribe_local import build_transcriber
+        with self._loading("transcriber"):  # one load even when warm-up and a request race
+            if self._transcriber is None:
+                from satyapan.adapters.transcribe_local import build_transcriber
 
-            self._transcriber = build_transcriber()
+                self._transcriber = build_transcriber()
         return self._transcriber
 
     def asr_status(self) -> dict[str, Any]:
@@ -120,14 +141,15 @@ class AppState:
         the `video` extra or the model files. Never a silent fake: video_status() says why."""
         if self.video_override is not None:
             return self.video_override
-        if self._video is None:
-            try:
-                from satyapan.video.analyzer import VideoAnalyzer
+        with self._loading("video"):
+            if self._video is None:
+                try:
+                    from satyapan.video.analyzer import VideoAnalyzer
 
-                self._video = VideoAnalyzer.load()
-            except Exception as exc:  # noqa: BLE001 - VideoUnavailable or a broken install
-                self._video = False
-                self._video_error = str(exc)[:300]
+                    self._video = VideoAnalyzer.load()
+                except Exception as exc:  # noqa: BLE001 - VideoUnavailable or a broken install
+                    self._video = False
+                    self._video_error = str(exc)[:300]
         return self._video or None
 
     def voice_scorer(self) -> Any:
@@ -136,28 +158,30 @@ class AppState:
         voice itself is reported as not analysed (never a silent pass)."""
         if self.voice_scorer_override is not None:
             return self.voice_scorer_override
-        if self._voice_scorer is None:
-            try:
-                from satyapan.voice.detector import load_default_detector
+        with self._loading("voice_scorer"):
+            if self._voice_scorer is None:
+                try:
+                    from satyapan.voice.detector import load_default_detector
 
-                self._voice_scorer = load_default_detector(self.thresholds.model_version)
-            except Exception as exc:  # noqa: BLE001 - missing files or onnxruntime
-                self._voice_scorer = False
-                self._voice_error = str(exc)[:300]
+                    self._voice_scorer = load_default_detector(self.thresholds.model_version)
+                except Exception as exc:  # noqa: BLE001 - missing files or onnxruntime
+                    self._voice_scorer = False
+                    self._voice_error = str(exc)[:300]
         return self._voice_scorer or None
 
     def image_checker(self) -> Any:
         """Face check for photos (same face CNN as the video check, one crop), or None."""
         if self.image_override is not None:
             return self.image_override
-        if self._image is None:
-            try:
-                from satyapan.imagecheck.face import ImageFaceChecker
+        with self._loading("image"):
+            if self._image is None:
+                try:
+                    from satyapan.imagecheck.face import ImageFaceChecker
 
-                self._image = ImageFaceChecker.load()
-            except Exception as exc:  # noqa: BLE001 - VideoUnavailable or a broken install
-                self._image = False
-                self._image_error = str(exc)[:300]
+                    self._image = ImageFaceChecker.load()
+                except Exception as exc:  # noqa: BLE001 - VideoUnavailable or a broken install
+                    self._image = False
+                    self._image_error = str(exc)[:300]
         return self._image or None
 
     def voice_status(self) -> dict[str, Any]:
@@ -180,7 +204,12 @@ class AppState:
                 self._text_model = False
         return self._text_model or None
 
-    def video_status(self) -> dict[str, Any]:
+    def video_status(self, *, load: bool = True) -> dict[str, Any]:
+        """load=False never blocks: an unloaded model is reported as loading and its load
+        starts in the background (the health check must answer in milliseconds)."""
+        if not load and self.video_override is None and self._video is None:
+            self.preload("video")
+            return {"ready": False, "loading": True, "error": None, "model": None}
         analyzer = self.video()
         if analyzer is None:
             return {"ready": False, "error": self._video_error, "model": None}

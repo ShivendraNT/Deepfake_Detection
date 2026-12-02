@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
 from satyapan.api.auth import Actor, get_actor, get_state
@@ -117,7 +118,7 @@ async def upload_evidence(
         image=state.image_checker() if channel == Channel.IMAGE else None,
         video=state.video() if channel == Channel.VIDEO else None,
     )
-    out = analyze_evidence(data, ev, case, ctx)
+    out = await run_in_threadpool(analyze_evidence, data, ev, case, ctx)  # keep the loop free
     case = recompute(merge_output(case, ev, out), state.master)
     state.repo.put(case, redecide=False)
     state.custody.append(
