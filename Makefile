@@ -9,7 +9,7 @@ else
 ASR_EXTRAS ?= --extra asr
 endif
 
-.PHONY: app lab lab-lan lab-setup lab-ui forensics-models demo-dataset demo-dataset-check lab-benchmark examine scan help sync asr video voice video-models doctor demo-audio testkit testkit-check redteam live live-personal check ci lint fmt typecheck test task run demo-data schemas status judge dry-run oob-check console-test ext-test clean
+.PHONY: app preflight lab lab-lan lab-setup lab-ui forensics-models demo-dataset demo-dataset-check lab-benchmark examine scan help sync asr video voice video-models doctor demo-audio testkit testkit-check redteam live live-personal check ci lint fmt typecheck test task run demo-data schemas status judge dry-run oob-check console-test ext-test clean
 
 help:
 	@echo "== Satyapan Forensic Lab (SUTRAM 2026, PS2) =="
@@ -21,6 +21,7 @@ help:
 	@echo "make examine F=dir batch-examine files/folders from the terminal (+ PDF report)"
 	@echo "make lab-ui        rebuild the dashboard (needs Node; the built copy is committed)"
 	@echo "make app           start Satya (desktop); it starts and supervises its own engine"
+	@echo "make preflight     is this laptop ready for the demo? (one line per part + the fix)"
 	@echo "== Satya consumer companion (previous round) =="
 	@echo "make sync          install core + dev deps (uv)"
 	@echo "make check         lint + format check + typecheck + all tests (run before every commit)"
@@ -69,6 +70,10 @@ video-models:
 
 doctor:
 	$(RUN) python scripts/asr_check.py
+
+# Before going on stage: everything the five-minute demo needs, one line each.
+preflight:
+	$(RUN) python scripts/preflight.py
 
 demo-audio:
 	$(RUN) --with piper-tts python scripts/make_replay_audio.py

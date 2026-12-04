@@ -12,6 +12,12 @@ make demo-audio      # the labelled DEMO REPLAY call (synthetic voice)
 make demo-dataset    # the Forensic Lab investigation case
 ```
 
+Then, on the presentation laptop, the day before and again an hour before:
+
+```bash
+make preflight       # one line per part of the demo, with the command that fixes it
+```
+
 ## Start
 
 ```bash
