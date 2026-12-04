@@ -35,6 +35,19 @@ a realistic cybercrime scenario** ("Operation Pratibimb", a digital-arrest extor
 [DEMO_SCRIPT.md](docs/forensics/DEMO_SCRIPT.md)) and a **deployment roadmap for LEAs**
 ([DEPLOYMENT_ROADMAP.md](docs/forensics/DEPLOYMENT_ROADMAP.md)).
 
+## Satya on a live call
+
+Satya is the desk-side face of the same engine: he listens to a payment call only after a yes,
+quotes the exact asks as they are said, and makes you confirm the *transaction* with the real
+person on their own phone. The band comes from the policy engine, never from a model.
+
+| During the call | The approver's phone | The case afterwards |
+|---|---|---|
+| ![Satya pauses a payment on a live call, quoting the caller's asks](docs/media/satya-alert.png) | ![The approver confirms or denies the exact request on their own phone](docs/media/approver-phone.png) | ![The Notebook case: band, what was asked, why it was paused](docs/media/notebook-case.png) |
+
+Demo content is synthetic (a labelled replay call). Run it: `make preflight`, then `make app`
+— the five-minute story is in [docs/PRESENTER.md](docs/PRESENTER.md).
+
 ## Results at a glance
 
 | Check | Result | Source |
