@@ -164,6 +164,9 @@ export interface WorkspaceSnapshot {
   explanation: string
   payee_masked: string | null
   amount_inr: number | null
+  /** No payment entered yet: what the caller asked for (display only, never a band input). */
+  heard_amount_inr?: number | null
+  heard_payee?: string | null
   evidence: EvidenceRef[]
   drafts: DraftArtifact[]
   audit: AuditRow[]

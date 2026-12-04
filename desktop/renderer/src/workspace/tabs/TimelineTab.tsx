@@ -21,7 +21,7 @@ import { useEffect, useMemo, useState } from 'react'
 
 import type { CompanionEvent } from '../../../../shared/contracts'
 import { loadAuditRows } from '../lib/data'
-import { actionLabel, groupTimeline, relativeTime } from '../lib/format'
+import { actionLabel, auditDetail, groupTimeline, relativeTime } from '../lib/format'
 import Empty from '../ui/Empty'
 import Section from '../ui/Section'
 import { FONT_MONO, surface, tone } from '../ui/theme'
@@ -105,9 +105,9 @@ export default function TimelineTab({ events, refreshKey = 0 }: TimelineTabProps
           rows.map((row, index) => ({
             id: `audit-${index}-${row.at}-${row.action}`,
             at: row.at,
-            actor: row.actor,
+            actor: row.actor.replace(/^emp_(\w)/, (_, first: string) => first.toUpperCase()),
             action: row.action,
-            detail: row.detail,
+            detail: auditDetail(row.detail),
             live: false,
           })),
         )

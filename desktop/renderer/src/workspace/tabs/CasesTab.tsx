@@ -36,6 +36,8 @@ function draftTitle(kind: 'section63' | 'helpline_1930'): string {
 }
 
 function CaseDetail({ snapshot }: { snapshot: WorkspaceSnapshot }): JSX.Element {
+  // Floor context ("no pending payment yet") is shown as the floor value above, not as a reason.
+  const shownReasons = snapshot.reason_codes.filter((code) => !/^FLOOR_(NONE|D1_)/.test(code))
   return (
     <div className="space-y-4">
       <Section>
@@ -60,7 +62,9 @@ function CaseDetail({ snapshot }: { snapshot: WorkspaceSnapshot }): JSX.Element 
         <div className="mt-4 grid grid-cols-3 gap-4 border-t pt-4 text-[12px]">
           <div>
             <p className={surface.muted}>Policy floor</p>
-            <p className="mt-1 font-medium">{BAND_WORD[snapshot.floor_band]}</p>
+            <p className="mt-1 font-medium">
+              {snapshot.action_type === 'NONE' ? 'No payment entered' : BAND_WORD[snapshot.floor_band]}
+            </p>
           </div>
           <div>
             <p className={surface.muted}>Queue</p>
@@ -76,14 +80,22 @@ function CaseDetail({ snapshot }: { snapshot: WorkspaceSnapshot }): JSX.Element 
           <div>
             <p className={`text-[12px] ${surface.muted}`}>Payee</p>
             <p className="mt-1 break-words text-[14px] font-medium">
-              {maskAccount(snapshot.payee_masked)}
+              {snapshot.payee_masked || !snapshot.heard_payee
+                ? maskAccount(snapshot.payee_masked)
+                : `“${snapshot.heard_payee}”`}
             </p>
+            {!snapshot.payee_masked && snapshot.heard_payee ? (
+              <p className={`mt-0.5 text-[11px] ${surface.muted}`}>said on the call · not verified</p>
+            ) : null}
           </div>
           <div>
             <p className={`text-[12px] ${surface.muted}`}>Amount</p>
             <p className="mt-1 text-[20px] font-semibold tracking-[-0.02em]">
-              {formatInr(snapshot.amount_inr)}
+              {formatInr(snapshot.amount_inr ?? snapshot.heard_amount_inr ?? null)}
             </p>
+            {snapshot.amount_inr == null && snapshot.heard_amount_inr ? (
+              <p className={`mt-0.5 text-[11px] ${surface.muted}`}>asked on the call · not verified</p>
+            ) : null}
           </div>
         </div>
       </Section>
@@ -92,9 +104,9 @@ function CaseDetail({ snapshot }: { snapshot: WorkspaceSnapshot }): JSX.Element 
         title="Why Satya paused this"
         description="Plain words from the policy's reasons. No scores are shown."
       >
-        {snapshot.reason_codes.length > 0 ? (
+        {shownReasons.length > 0 ? (
           <ul className="space-y-2">
-            {snapshot.reason_codes.map((code) => (
+            {shownReasons.map((code) => (
               <li key={code} className="flex items-start gap-2 text-[13px]">
                 <AlertTriangle
                   size={14}

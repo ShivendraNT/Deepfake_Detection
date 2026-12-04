@@ -165,6 +165,50 @@ const ACTION_LABELS: Record<string, string> = {
   'session.started': 'Watching started',
   'session.stopped': 'Watching stopped',
   'state.changed': 'State changed',
+  // The engine's append-only audit log (same events, recorded server-side).
+  'asks.extractor': 'Request patterns checked',
+  'call.alert': 'Alert recorded',
+  'call.chips': 'Payment trick recorded',
+  'call.start': 'Listening started',
+  'call.status': 'Call status recorded',
+  'call.stop': 'Listening stopped',
+  'call.superseded': 'Earlier call closed',
+  'draft.create': 'Draft written',
+  'evidence.submit': 'Text checked',
+  'file.analyze': 'File checked',
+  'oob.create': 'Approver asked (recorded)',
+  'session.start': 'Consent recorded',
+  'session.stop': 'Consent ended',
+  'ui.disable': 'Satya turned off',
+  'ui.hide': 'Satya hidden',
+  'ui.show': 'Satya shown',
+}
+
+const AUDIT_KEYS: Record<string, string> = {
+  approver: 'approver',
+  channel: 'via',
+  monitoring: 'monitoring',
+  band: 'band',
+  asks: 'asks',
+  detector: 'checked by',
+  source: 'source',
+  kind: 'draft',
+  reason: 'reason',
+}
+
+/** "case=case_x oob=… approver=emp_rajesh channel=console" → "approver emp_rajesh · via console".
+ * Internal ids stay in the log, not in the sentence; free text passes through unchanged. */
+export function auditDetail(detail: string): string {
+  const pairs = detail.match(/\b[a-z_]+=[^\s]+/g)
+  if (!pairs || pairs.join(' ').length < detail.trim().length * 0.6) return detail
+  const parts: string[] = []
+  for (const pair of pairs) {
+    const [key, value] = pair.split('=', 2)
+    const label = AUDIT_KEYS[key]
+    if (!label || value === '-' || value === 'false' && key !== 'monitoring') continue
+    parts.push(`${label} ${value.replace(/^emp_/, '').replace(/_/g, ' ')}`)
+  }
+  return parts.join(' · ')
 }
 
 export function actionLabel(action: string): string {

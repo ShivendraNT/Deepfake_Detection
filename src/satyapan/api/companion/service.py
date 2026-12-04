@@ -52,6 +52,7 @@ from satyapan.api.companion.models import (
     ReportField,
     ReportPackV2,
     ReportSection,
+    ReportSource,
     ScreenFinding,
     SealStatus,
     SessionStartRequest,
@@ -1012,7 +1013,7 @@ class CompanionService:
             case_id=case.id,
             oob=summary,
         )
-        second = self.note_case_updated(case, "system", headline="Case updated after OOB")
+        second = self.note_case_updated(case, "system", headline="Re-checked after the approver answered")
         return [first, second]
 
     def _approver_name_for(self, case_id: str | None) -> str | None:
@@ -1128,6 +1129,14 @@ class CompanionService:
                 )
         return finding
 
+    def _heard(self, case_id: str) -> tuple[int | None, str | None]:
+        """Amount and payee the caller asked for on this case's call (memory only): A1 = pay a
+        new account, A7 = change the payee. Display and drafts only, never a band input."""
+        heard = list(self._case_quotes.get(case_id, {}).values())
+        amount = next((a for q in heard if (a := _amount_said(q.text)) is not None), None)
+        payee = next((q.text for q in heard if q.code in ("A1", "A7")), None)
+        return amount, payee
+
     # ---------------------------------------------------------------- report pack (F03)
     def report_pack(
         self,
@@ -1145,11 +1154,9 @@ class CompanionService:
             raise CompanionNotFound(f"unknown case: {case_id}")
         txn = case.txn
         utr = utr or (txn.utr if txn and txn.utr else None) or "Not provided — ask the maker"
-        heard = list(self._case_quotes.get(case.id, {}).values())
-        said_amount = next((a for q in heard if (a := _amount_said(q.text)) is not None), None)
-        said_payee = next(
-            (q.text for q in heard if q.code in ("ASK_NEW_ACCOUNT", "ASK_PAYEE_CHANGE")), None
-        )
+        said_amount, said_payee = self._heard(case.id)
+        amount_source: ReportSource = "maker_entered" if txn else "system"
+        payee_source: ReportSource = "vendor_master" if txn else "system"
         if txn:
             amount, payee = _format_inr(txn.amount_inr), txn.beneficiary_masked
         else:
@@ -1201,8 +1208,8 @@ class CompanionService:
                 ),
                 fields=[
                     rfield("UTR", utr, "maker_entered"),
-                    rfield("Amount", amount, "maker_entered"),
-                    rfield("Beneficiary (masked)", payee, "vendor_master", sensitive=True),
+                    rfield("Amount", amount, amount_source),
+                    rfield("Beneficiary (masked)", payee, payee_source, sensitive=True),
                     rfield("Case", case.id, "system"),
                 ],
                 open_url="tel:1930",
@@ -1221,8 +1228,8 @@ class CompanionService:
                 ),
                 fields=[
                     rfield("UTR", utr, "maker_entered"),
-                    rfield("Amount", amount, "maker_entered"),
-                    rfield("Beneficiary (masked)", payee, "vendor_master", sensitive=True),
+                    rfield("Amount", amount, amount_source),
+                    rfield("Beneficiary (masked)", payee, payee_source, sensitive=True),
                     rfield("Evidence", "; ".join(evidence), "vault"),
                 ],
                 open_url="mailto:frauddesk@bank.example",
@@ -1240,7 +1247,7 @@ class CompanionService:
                 ),
                 fields=[
                     rfield("Category", "Online Financial Fraud / impersonation", "system"),
-                    rfield("Amount lost", amount, "maker_entered"),
+                    rfield("Amount lost", amount, amount_source),
                     rfield("Platform/channel", ", ".join(channels), "vault"),
                     rfield("UTR", utr, "maker_entered"),
                     rfield("Case", case.id, "system"),
@@ -1489,6 +1496,8 @@ class CompanionService:
             explanation=explain_template(decision, Lang.EN).text,
             payee_masked=txn.beneficiary_masked if txn else None,
             amount_inr=txn.amount_inr if txn else None,
+            heard_amount_inr=None if txn else self._heard(case.id)[0],
+            heard_payee=None if txn else (self._heard(case.id)[1] or None),
             evidence=refs,
             drafts=drafts,
             audit=self.audit(),

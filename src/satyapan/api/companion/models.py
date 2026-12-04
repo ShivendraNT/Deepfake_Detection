@@ -491,6 +491,9 @@ class WorkspaceSnapshot(Model):
     explanation: str = ""
     payee_masked: str | None = None
     amount_inr: int | None = None
+    # No payment entered yet: what the caller asked for, display only (never a band input).
+    heard_amount_inr: int | None = None
+    heard_payee: str | None = Field(default=None, max_length=200)
     evidence: list[EvidenceRef] = Field(default_factory=list)
     drafts: list[DraftArtifact] = Field(default_factory=list)
     audit: list[AuditRow] = Field(default_factory=list)
