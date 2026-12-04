@@ -1013,7 +1013,9 @@ class CompanionService:
             case_id=case.id,
             oob=summary,
         )
-        second = self.note_case_updated(case, "system", headline="Re-checked after the approver answered")
+        second = self.note_case_updated(
+            case, "system", headline="Re-checked after the approver answered"
+        )
         return [first, second]
 
     def _approver_name_for(self, case_id: str | None) -> str | None:
