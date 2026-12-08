@@ -66,13 +66,23 @@ def main() -> int:
     with suppress(FileNotFoundError, KeyError, ValueError):
         selected = str(json.loads(fusion.read_text(encoding="utf-8"))["cnn"]["file"])
 
+    def locally_verified(dest: Path, got: str) -> bool:
+        """A model exported on this machine is not byte-identical to the published one (ONNX
+        export bytes change with the PyTorch version); the export's own numerical check against
+        PyTorch is the guarantee, recorded with the file's hash in `<file>.verified.json`."""
+        sidecar = dest.with_name(dest.name + ".verified.json")
+        with suppress(FileNotFoundError, ValueError, KeyError):
+            return json.loads(sidecar.read_text(encoding="utf-8"))["sha256"] == got
+        return False
+
     def present(name: str) -> bool:
         meta = files.get(name, {})
         dest = model_dir() / name
         if not dest.exists():
             return False
         want = meta.get("sha256", "")
-        return not want or sha256(dest) == want
+        got = sha256(dest)
+        return not want or got == want or locally_verified(dest, got)
 
     for name, meta in files.items():
         dest = (model_dir().parent / meta["dir"] / name) if meta.get("dir") else model_dir() / name
@@ -93,6 +103,9 @@ def main() -> int:
             continue
         want = meta.get("sha256", "")
         got = sha256(dest)
+        if want and got != want and locally_verified(dest, got):
+            print(f"ok       {name}  built and verified on this machine (sha256 {got[:12]}...)")
+            continue
         if want and got != want:
             dest.unlink()
             print(f"BAD HASH {name}: expected {want[:12]}..., got {got[:12]}... (deleted)")

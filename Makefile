@@ -180,6 +180,7 @@ lab-setup:
 	$(RUN) python -m research.video.export_gend || true
 	$(RUN) python -m research.voice.export --install || true
 	$(RUN) python scripts/forensics_models.py
+	$(RUN) python scripts/video_models.py || true  # re-check now that GenD is installed
 
 forensics-models:
 	$(RUN) python scripts/forensics_models.py

@@ -91,6 +91,27 @@ def check(model=None) -> None:
     print(FP32.name, f"{FP32.stat().st_size / 1e6:.0f} MB, max |diff| vs PyTorch {diff:.2e}")
     if diff > 1e-3:
         raise SystemExit("ONNX export does not match PyTorch")
+    install(diff)
+
+
+def install(diff: float | None = None) -> None:
+    """Put the verified model where the engine loads it (models/video), so a fresh laptop's
+    `make lab-setup` ends with a working face check instead of a file in the data folder."""
+    import hashlib
+    import json
+    import shutil
+
+    from satyapan.video.landmarks import model_dir
+
+    target = model_dir() / FP32.name
+    if not (target.exists() and target.stat().st_size == FP32.stat().st_size):
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(FP32, target)
+        print(f"installed {FP32.name} in {target.parent}")
+    if diff is not None:  # record the numerical check, so the model checker accepts this build
+        digest = hashlib.sha256(target.read_bytes()).hexdigest()
+        sidecar = target.with_name(target.name + ".verified.json")
+        sidecar.write_text(json.dumps({"sha256": digest, "max_abs_diff_vs_pytorch": diff}))
 
 
 def main() -> None:
