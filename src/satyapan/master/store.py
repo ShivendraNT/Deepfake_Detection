@@ -6,6 +6,7 @@ PRE-IMPLEMENTED (T01). Loads the CSV exports in data/demo/ (in production: ERP/H
 from __future__ import annotations
 
 import csv
+import os
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -185,6 +186,11 @@ def load_master(data_dir: Path) -> MasterData:
     return MasterData(
         vendors=load_vendors(data_dir / "vendor_master.csv"),
         history=load_history(data_dir / "payment_history.csv"),
-        employees=load_employees(data_dir / "employees.csv"),
+        # SATYAPAN_EMPLOYEES_CSV: your own team (`make demo-team`), else the demo directory.
+        employees=load_employees(
+            Path(os.environ["SATYAPAN_EMPLOYEES_CSV"])
+            if os.environ.get("SATYAPAN_EMPLOYEES_CSV")
+            else data_dir / "employees.csv"
+        ),
         new_payee_payments=load_new_payee_payments(data_dir / "new_payee_payments.csv"),
     )

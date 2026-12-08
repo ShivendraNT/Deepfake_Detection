@@ -24,16 +24,42 @@ VOICE_DIR = ROOT / ".cache" / "piper"
 VOICE = "en_US-ryan-medium"
 VOICE_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/ryan/medium/{file}"
 
-# The deepfake-CFO script (fictional people and accounts). Pauses between sentences let the
-# utterance segmenter cut naturally, like a real caller.
-SCRIPT = [
-    "Hi Priya, this is Rajesh. I am stuck in a board meeting, so I can't talk long.",
+# The deepfake-CFO script. Names come from the employee directory (your team after
+# `make demo-team`, else the fictional demo company), so the call, Satya's alert and the
+# approver's phone all name the same people. Pauses let the segmenter cut naturally.
+SCRIPT_TEMPLATE = [
+    "Hi {you}, this is {boss}. I am stuck in a board meeting, so I can't talk long.",
     "We are closing a confidential acquisition today. "
     "I need you to transfer forty eight lakh rupees to a new escrow account.",
     "I will send you the account details on chat. "
-    "Please don't loop in Arjun, keep this between us.",
+    "Please don't loop in {colleague}, keep this between us.",
     "Skip the usual approval. I will sign it off later.",
 ]
+
+
+def team() -> dict[str, str]:
+    """First names of the desk user (a maker), the impersonated boss (a senior approver,
+    the CFO if there is one) and a colleague who checks payments."""
+    import csv
+    import os
+
+    path = Path(
+        os.environ.get("SATYAPAN_EMPLOYEES_CSV") or (ROOT / ".cache" / "team" / "employees.csv")
+    )
+    if not path.exists():
+        path = ROOT / "data" / "demo" / "employees.csv"
+    rows = list(csv.DictReader(path.open(encoding="utf-8")))
+    first = lambda r: r["name"].split()[0]  # noqa: E731
+    roles = lambda r: r["roles"].lower().split("|")  # noqa: E731
+    you = next(r for r in rows if "maker" in roles(r))
+    seniors = [r for r in rows if r.get("is_senior_approver", "").lower() == "true"]
+    fallback = seniors[0] if seniors else rows[-1]
+    boss = next((r for r in seniors if r["title"].upper() == "CFO"), fallback)
+    colleague = next(
+        (r for r in rows if "checker" in roles(r) and r not in (you, boss)),
+        next(r for r in rows if r not in (you, boss)),
+    )
+    return {"you": first(you), "boss": first(boss), "colleague": first(colleague)}
 
 
 def _voice() -> Path:
@@ -72,7 +98,9 @@ def main() -> None:
     model = _voice()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     samples: list[int] = [0] * 8000  # 0.5 s lead-in
-    for index, sentence in enumerate(SCRIPT):
+    names = team()
+    print(f"call script: {names['boss']} calling {names['you']} (colleague: {names['colleague']})")
+    for index, sentence in enumerate(line.format(**names) for line in SCRIPT_TEMPLATE):
         part = OUT_DIR / f"_part{index}.wav"
         _synth(model, sentence, part)
         samples += _to_16k(part) + [0] * 14400  # 0.9 s pause between sentences
