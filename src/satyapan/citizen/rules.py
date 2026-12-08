@@ -61,6 +61,46 @@ IMPOSSIBLE_CLAIMS: list[tuple[str, str, str, str]] = [
         "बिजली विभाग संदेश या कॉल पर आपकी बिजली नहीं काटता।",
     ),
     (
+        "guaranteed_returns",
+        r"\b(guarantee\w*|assured|fixed|risk[- ]?free|100\s*%)\b[^.!?\n]{0,60}"
+        r"\b(returns?|profits?|income|earnings?)\b"
+        r"|\b(i|we)\s+(personally\s+|fully\s+)?guarantee\w*\b[^.!?\n]{0,40}"
+        r"\b(safety|security)\s+of\s+(your|the)\s+"
+        r"(funds|money|investments?|deposits?)\b"
+        r"|(गारंटी|पक्का|निश्चित)[^।.!?\n]{0,40}(रिटर्न|मुनाफ़ा|मुनाफा|कमाई)",
+        "No real investment guarantees returns. 'Guaranteed profit' is the scam itself.",
+        "कोई भी असली निवेश पक्के मुनाफ़े की गारंटी नहीं देता। 'गारंटी वाला मुनाफ़ा' ही धोखा है।",
+    ),
+    (
+        "ai_trading_pitch",
+        r"(automat\w*\s+trad\w+|(artificial\s+intelligence|quantum|\bai\b)[^.!?\n]{0,60}\btrad\w+)"
+        r".{0,800}\b(register\w*|sign\s+up|apply\s+now|join\s+(now|today|the)|deposit\w*)\b",
+        "'AI trading' platforms that ask you to register and deposit are the classic deepfake-ad "
+        "investment scam.",
+        "'AI ट्रेडिंग' प्लेटफ़ॉर्म जो रजिस्टर और जमा करने को कहें — यही डीपफ़ेक विज्ञापन वाला धोखा है।",
+    ),
+    (
+        "official_backed_investment",
+        r"\b(minister|ministry|government|govt|sarkar|rbi|governor|sebi|prime\s+minister)\b"
+        r".{0,160}\b(platform|scheme|app|project|programme|program|trading|invest\w*|"
+        r"opportunit\w+|initiative|income\s+stream)\b"
+        r".{0,160}\b(earn\w*|profits?|returns?|income|lakh|crore|per\s+(day|month|week))\b",
+        "Ministers and the government never promote an app or scheme that makes you rich. "
+        "Videos of officials 'launching' one are deepfakes or edited clips.",
+        "मंत्री या सरकार कभी किसी ऐप या स्कीम से अमीर बनाने का प्रचार नहीं करते। ऐसे वीडियो डीपफ़ेक "
+        "या एडिट किए हुए होते हैं।",
+    ),
+    (
+        "invest_to_earn_daily",
+        r"\b(invest\w*|deposit\w*|register\w*)\b.{0,80}?\d[\d,]*.{0,100}?"
+        r"\b(earn|get|receive|make)\b.{0,60}?\b(per|a|every|each)\s+(day|week|month)\b"
+        r"|\b(opportunit\w+|chance|platform|scheme|programme|program|initiative)\b.{0,60}"
+        r"\b(earn|make|receive)\b.{0,60}?\d[\d,.]*.{0,40}?\b(per|a|every|each)\s+"
+        r"(day|week|month)\b",
+        "'Invest a little, earn every day' is how investment scams recruit victims.",
+        "'थोड़ा निवेश करो, रोज़ कमाओ' — यही निवेश धोखे का तरीका है।",
+    ),
+    (
         "refund_otp",
         r"\brefund\b.*\botp\b|\botp\b.*\brefund\b",
         "Nobody needs your OTP to send you a refund.",

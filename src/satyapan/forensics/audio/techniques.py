@@ -491,6 +491,10 @@ RULE_NAMES = {
     "digital_arrest": "'digital arrest' threat", "rbi_safe_account": "'RBI safe account'",
     "otp_request": "OTP request", "kyc_expiry": "KYC-expiry pressure",
     "courier_fee": "courier / customs fee", "power_cut": "electricity disconnection threat",
+    "guaranteed_returns": "'guaranteed returns' investment pitch",
+    "official_backed_investment": "an official or the government 'backing' an investment",
+    "invest_to_earn_daily": "'invest and earn every day' pitch",
+    "ai_trading_pitch": "'AI trading platform' sign-up pitch",
 }  # fmt: skip
 
 
