@@ -12,6 +12,22 @@ make demo-audio      # the labelled DEMO REPLAY call (synthetic voice)
 make demo-dataset    # the Forensic Lab investigation case
 ```
 
+### Your own names in the demo (optional)
+
+The demo company is fictional. To have the deepfake call impersonate *your* boss and greet
+*you*, run this on the presentation laptop:
+
+```bash
+make demo-team YOU="Shivendra Tripathi" BOSS="Anjali Rao" COLLEAGUE="Kabir Shah"
+make demo-team RESET=1   # back to the fictional company
+```
+
+Only the names change: ids, roles, approver rights and the fake `*.example` contacts stay, so
+policy and OOB-Confirm behave as before. It re-records the replay call with those names, and
+every engine (`make run|live|lab`, the desktop app) then uses them: captions, the approver on
+the alert, the phone page. Speech recognition is primed with the names so it spells them
+right. The file lives in `.cache/team/` and is never committed. Restart the app afterwards.
+
 Then, on the presentation laptop, the day before and again an hour before:
 
 ```bash

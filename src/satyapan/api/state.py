@@ -129,7 +129,18 @@ class AppState:
                 from satyapan.adapters.transcribe_local import build_transcriber
 
                 self._transcriber = build_transcriber()
+                self._prime_names(self._transcriber)
         return self._transcriber
+
+    def _prime_names(self, engine: Any) -> None:
+        """Whisper spells unfamiliar Indian names wrongly ('Enjali' for Anjali): add the employee
+        directory's names to its prompt, so captions and the claimed-caller match use the real
+        spelling. Names only, from the trusted directory; never text from a call."""
+        if not isinstance(getattr(engine, "prompt", None), str):
+            return
+        names = sorted({e.name for e in self.master.employees.values() if e.active})
+        if names:
+            engine.prompt = f"{engine.prompt} People: {', '.join(names)}."[:800]
 
     def asr_status(self) -> dict[str, Any]:
         """Readiness of the speech engine, for /companion/health and the Notebook."""

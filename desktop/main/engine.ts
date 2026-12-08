@@ -259,6 +259,10 @@ export class EngineSupervisor {
         PYTHONUNBUFFERED: '1',
         SATYAPAN_WARMUP: process.env.SATYAPAN_WARMUP ?? '1',
         SATYAPAN_PARENT_PID: String(process.pid),
+        // Your own team from `make demo-team` (the fictional demo company otherwise).
+        ...(existsSync(join(root, '.cache', 'team', 'employees.csv')) && !process.env.SATYAPAN_EMPLOYEES_CSV
+          ? { SATYAPAN_EMPLOYEES_CSV: join(root, '.cache', 'team', 'employees.csv') }
+          : {}),
         SATYAPAN_SAMPLE_CASES: this.options.sampleCases?.() ? 'on' : process.env.SATYAPAN_SAMPLE_CASES ?? 'off',
       },
       stdio: ['ignore', 'pipe', 'pipe'],

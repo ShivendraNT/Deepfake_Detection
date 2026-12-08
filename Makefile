@@ -1,6 +1,9 @@
 # Satyapan — one-command workflows.
 # Uses `uv` by default. Without uv, activate your venv and run e.g. `make check RUN=`
 RUN ?= uv run
+# Your own team (make demo-team): every engine started here uses it; tests never do.
+TEAM_CSV := $(wildcard .cache/team/employees.csv)
+TEAM_ENV := $(if $(TEAM_CSV),SATYAPAN_EMPLOYEES_CSV=$(abspath $(TEAM_CSV)),)
 T ?=
 # Satya's ears: mlx-whisper on Apple Silicon, faster-whisper everywhere else.
 ifeq ($(shell uname -s)-$(shell uname -m),Darwin-arm64)
@@ -9,7 +12,7 @@ else
 ASR_EXTRAS ?= --extra asr
 endif
 
-.PHONY: app preflight lab lab-lan lab-setup lab-ui forensics-models demo-dataset demo-dataset-check lab-benchmark examine scan help sync asr video voice video-models doctor demo-audio testkit testkit-check redteam live live-personal check ci lint fmt typecheck test task run demo-data schemas status judge dry-run oob-check console-test ext-test clean
+.PHONY: app demo-team preflight lab lab-lan lab-setup lab-ui forensics-models demo-dataset demo-dataset-check lab-benchmark examine scan help sync asr video voice video-models doctor demo-audio testkit testkit-check redteam live live-personal check ci lint fmt typecheck test task run demo-data schemas status judge dry-run oob-check console-test ext-test clean
 
 help:
 	@echo "== Satyapan Forensic Lab (SUTRAM 2026, PS2) =="
@@ -32,6 +35,7 @@ help:
 	@echo "make asr           install Satya's local speech engine + download the model (once)"
 	@echo "make video         install the face check (video deepfakes) + verify its models"
 	@echo "make voice         build + install the voice-clone model (needs torch once)"
+	@echo "make demo-team YOU=.. BOSS=.. [COLLEAGUE=..]  your own names in the demo call (RESET=1 undoes)"
 	@echo "make demo-audio    generate the labelled DEMO REPLAY call (synthetic voice, once)"
 	@echo "make testkit       build the local media test kit (.cache/testkit, never committed)"
 	@echo "make testkit-check scan the local test kit with every installed detector"
@@ -75,8 +79,15 @@ doctor:
 preflight:
 	$(RUN) python scripts/preflight.py
 
+# Your own names in the demo: make demo-team YOU="..." BOSS="..." [COLLEAGUE="..."] | RESET=1
+demo-team:
+	@if [ -n "$(RESET)" ]; then $(RUN) python scripts/set_demo_team.py --reset; \
+	else $(RUN) python scripts/set_demo_team.py --you "$(YOU)" --boss "$(BOSS)" \
+	  $(if $(COLLEAGUE),--colleague "$(COLLEAGUE)",) && \
+	  SATYAPAN_EMPLOYEES_CSV=$(CURDIR)/.cache/team/employees.csv $(RUN) --with piper-tts python scripts/make_replay_audio.py; fi
+
 demo-audio:
-	$(RUN) --with piper-tts python scripts/make_replay_audio.py
+	$(TEAM_ENV) $(RUN) --with piper-tts python scripts/make_replay_audio.py
 
 # Real-world-shaped media for every Satya path. Writes to .cache/testkit (git-ignored);
 # the repository never contains audio/video. See docs/TESTKIT.md.
@@ -122,16 +133,16 @@ ci: check
 	@echo "make ci: ALL SURFACES GREEN"
 
 run:
-	$(RUN) uvicorn --app-dir src satyapan.api.app:app --reload --host 0.0.0.0 --port 8000
+	$(TEAM_ENV) $(RUN) uvicorn --app-dir src satyapan.api.app:app --reload --host 0.0.0.0 --port 8000
 
 # Demo day: no --reload (a saved file must never restart the engine mid-call). 0.0.0.0 so the
 # approver's phone on the same hotspot can open http://<laptop-ip>:8000/oob.
 live:
-	SATYAPAN_ASR_WARMUP=1 $(RUN) uvicorn --app-dir src satyapan.api.app:app --host 0.0.0.0 --port 8000
+	$(TEAM_ENV) SATYAPAN_ASR_WARMUP=1 $(RUN) uvicorn --app-dir src satyapan.api.app:app --host 0.0.0.0 --port 8000
 
 # The consumer journey: alerts speak to a person on their own call (docs/JUDGES.md §9).
 live-personal:
-	SATYAPAN_PROFILE=personal SATYAPAN_ASR_WARMUP=1 $(RUN) uvicorn --app-dir src satyapan.api.app:app --host 0.0.0.0 --port 8000
+	$(TEAM_ENV) SATYAPAN_PROFILE=personal SATYAPAN_ASR_WARMUP=1 $(RUN) uvicorn --app-dir src satyapan.api.app:app --host 0.0.0.0 --port 8000
 
 demo-data:
 	$(RUN) python scripts/make_demo_data.py
@@ -186,12 +197,12 @@ forensics-models:
 	$(RUN) python scripts/forensics_models.py
 
 lab:
-	$(RUN) uvicorn --app-dir src satyapan.api.app:app --host 127.0.0.1 --port 8000
+	$(TEAM_ENV) $(RUN) uvicorn --app-dir src satyapan.api.app:app --host 127.0.0.1 --port 8000
 
 # Serve the lab to other machines on the LAN (cyber-cell server). There is no login yet:
 # only on a trusted, isolated network.
 lab-lan:
-	$(RUN) uvicorn --app-dir src satyapan.api.app:app --host 0.0.0.0 --port 8000
+	$(TEAM_ENV) $(RUN) uvicorn --app-dir src satyapan.api.app:app --host 0.0.0.0 --port 8000
 
 lab-ui:
 	cd lab && npm install && npm run build
