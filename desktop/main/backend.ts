@@ -51,7 +51,7 @@ const RECONNECT_MS = 2500
 const PREFERRED_INTERFACES = ['en0', 'en1', 'en2', 'wlan0', 'wlan1', 'eth0', 'eth1']
 const VIRTUAL_INTERFACE = /^(utun|tun|tap|docker|bridge|vmnet|vboxnet|awdl|llw|ap\d|veth|zt|tailscale)/i
 
-function getLocalIp(): string {
+export function getLocalIp(): string {
   try {
     const nets = networkInterfaces()
     const ipOf = (name: string): string | null => {

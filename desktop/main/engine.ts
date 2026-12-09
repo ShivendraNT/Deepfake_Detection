@@ -21,6 +21,7 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, statSync, type WriteStream } from 'node:fs'
 import { createServer } from 'node:net'
 import { delimiter, dirname, join, resolve } from 'node:path'
+import { getLocalIp } from './backend'
 
 export type EngineState = 'probing' | 'starting' | 'ready' | 'restarting' | 'failed' | 'stopped'
 
@@ -262,6 +263,13 @@ export class EngineSupervisor {
         // Your own team from `make demo-team` (the fictional demo company otherwise).
         ...(existsSync(join(root, '.cache', 'team', 'employees.csv')) && !process.env.SATYAPAN_EMPLOYEES_CSV
           ? { SATYAPAN_EMPLOYEES_CSV: join(root, '.cache', 'team', 'employees.csv') }
+          : {}),
+        // Phone alerts from `make demo-phone` (ntfy push / SMS to the approver on file).
+        ...(existsSync(join(root, '.cache', 'team', 'alerts.json')) && !process.env.SATYAPAN_ALERTS_FILE
+          ? { SATYAPAN_ALERTS_FILE: join(root, '.cache', 'team', 'alerts.json') }
+          : {}),
+        ...(host !== '127.0.0.1' && !process.env.SATYAPAN_PHONE_URL
+          ? { SATYAPAN_PHONE_URL: `http://${getLocalIp()}:${port}` }
           : {}),
         SATYAPAN_SAMPLE_CASES: this.options.sampleCases?.() ? 'on' : process.env.SATYAPAN_SAMPLE_CASES ?? 'off',
       },

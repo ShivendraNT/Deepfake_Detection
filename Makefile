@@ -4,6 +4,8 @@ RUN ?= uv run
 # Your own team (make demo-team): every engine started here uses it; tests never do.
 TEAM_CSV := $(wildcard .cache/team/employees.csv)
 TEAM_ENV := $(if $(TEAM_CSV),SATYAPAN_EMPLOYEES_CSV=$(abspath $(TEAM_CSV)),)
+ALERTS_JSON := $(wildcard .cache/team/alerts.json)
+TEAM_ENV += $(if $(ALERTS_JSON),SATYAPAN_ALERTS_FILE=$(abspath $(ALERTS_JSON)),)
 T ?=
 # Satya's ears: mlx-whisper on Apple Silicon, faster-whisper everywhere else.
 ifeq ($(shell uname -s)-$(shell uname -m),Darwin-arm64)
@@ -12,7 +14,7 @@ else
 ASR_EXTRAS ?= --extra asr
 endif
 
-.PHONY: app demo-team preflight lab lab-lan lab-setup lab-ui forensics-models demo-dataset demo-dataset-check lab-benchmark examine scan help sync asr video voice video-models doctor demo-audio testkit testkit-check redteam live live-personal check ci lint fmt typecheck test task run demo-data schemas status judge dry-run oob-check console-test ext-test clean
+.PHONY: app demo-team demo-phone preflight lab lab-lan lab-setup lab-ui forensics-models demo-dataset demo-dataset-check lab-benchmark examine scan help sync asr video voice video-models doctor demo-audio testkit testkit-check redteam live live-personal check ci lint fmt typecheck test task run demo-data schemas status judge dry-run oob-check console-test ext-test clean
 
 help:
 	@echo "== Satyapan Forensic Lab (SUTRAM 2026, PS2) =="
@@ -24,6 +26,7 @@ help:
 	@echo "make examine F=dir batch-examine files/folders from the terminal (+ PDF report)"
 	@echo "make lab-ui        rebuild the dashboard (needs Node; the built copy is committed)"
 	@echo "make app           start Satya (desktop); it starts and supervises its own engine"
+	@echo "make demo-phone   buzz the approver's phone (push / SMS) when Satya asks"
 	@echo "make preflight     is this laptop ready for the demo? (one line per part + the fix)"
 	@echo "== Satya consumer companion (previous round) =="
 	@echo "make sync          install core + dev deps (uv)"
@@ -78,6 +81,11 @@ doctor:
 # Before going on stage: everything the five-minute demo needs, one line each.
 preflight:
 	$(RUN) python scripts/preflight.py
+
+# Buzz the approver's phone: make demo-phone PHONE=98xxxxxxxx [SMS=1] | TEST=1 | RESET=1
+demo-phone:
+	$(RUN) python scripts/set_demo_phone.py $(if $(PHONE),--phone "$(PHONE)",) $(if $(SMS),--sms,) \
+	  $(if $(TEST),--test,) $(if $(RESET),--reset,)
 
 # Your own names in the demo: make demo-team YOU="..." BOSS="..." [COLLEAGUE="..."] | RESET=1
 demo-team:

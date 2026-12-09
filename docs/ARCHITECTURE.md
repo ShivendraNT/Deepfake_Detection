@@ -79,6 +79,7 @@ the callback, so a detector hit moves verification away from that person (VERIFY
 | `src/satyapan/adapters/base.py` | interfaces + fakes | T01 | done |
 | `src/satyapan/adapters/s3_store.py` | AWS S3 | T09 | todo |
 | `src/satyapan/adapters/ses_mailer.py` | AWS SES | T12 | todo |
+| `src/satyapan/adapters/phone_alert.py` | ntfy push / Twilio SMS nudge for OOB-Confirm (`make demo-phone`, off by default) | finale | done |
 | `src/satyapan/adapters/ollama_llm.py` | local LLM (Ollama) | T15 | todo |
 | `src/satyapan/adapters/transcribe_aws.py` | AWS Transcribe | T17 | todo |
 | `src/satyapan/adapters/transcribe_whisper.py` | C7 local | T11 | todo |
@@ -362,6 +363,7 @@ a BSA Sec 63 certificate" — nothing about origin authenticity. RFC 3161 TSA is
 |---|---|---|---|
 | S3 + versioning + Object Lock | evidence blobs; chain-head anchors | `vault_data/` folder + head shown in UI | `adapters/s3_store.py` / T09 |
 | Transcribe (hi-IN, en-IN) | uploaded voice notes (batch) | mlx-whisper on the M4 | `adapters/transcribe_aws.py` / T17 |
+| ntfy push / Twilio SMS (optional) | buzz the approver's phone when OOB-Confirm asks | approver page rings while open | `adapters/phone_alert.py` |
 | SES (sandbox, verified team addresses) | OOB-Confirm emails | in-app inbox on the CFO screen | `adapters/ses_mailer.py` / T12 |
 
 Not used: Textract (no Hindi), Rekognition Face Liveness (wrong tool for a remote caller),

@@ -28,6 +28,29 @@ every engine (`make run|live|lab`, the desktop app) then uses them: captions, th
 the alert, the phone page. Speech recognition is primed with the names so it spells them
 right. The file lives in `.cache/team/` and is never committed. Restart the app afterwards.
 
+### The approver's phone buzzes (optional)
+
+So nobody has to scan a QR code mid-demo, Satya can nudge the approver's phone the moment he
+asks *"Did you ask for this payment?"*:
+
+```bash
+make demo-phone PHONE=98xxxxxxxx         # your number as the CFO's phone on file + push alert
+make demo-phone PHONE=98xxxxxxxx SMS=1   # also a real SMS (asks for your Twilio keys)
+make demo-phone TEST=1                   # send a test alert now
+make demo-phone RESET=1                  # off
+```
+
+* **Push (free, no account):** install the **ntfy** app, tap **+** and subscribe to the topic the
+  command prints. The alert is urgent, with sound; tapping it opens the approval page.
+* **SMS:** needs a Twilio account (the free trial texts your own verified number; Indian
+  delivery from a trial number can take a minute or be filtered, so keep push as well).
+* The message says only that a payment is waiting for an answer, plus the link: no amount,
+  account or name leaves the laptop. The number lives only in `.cache/team/` (never committed).
+* The link opens the page on this laptop, so the phone still needs the same Wi-Fi/hotspot and
+  *Let an approver's phone on this Wi-Fi confirm* on. Restart the app after the command.
+* Without any of this, the approver page works as before: open it once (scan the QR), tap
+  *Tap once to turn on the alert sound*, keep it open; it rings and vibrates when Satya asks.
+
 Then, on the presentation laptop, the day before and again an hour before:
 
 ```bash

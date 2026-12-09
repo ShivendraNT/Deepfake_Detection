@@ -67,6 +67,13 @@ class AppState:
                 return SesMailer(self.settings)
             except Exception:  # noqa: BLE001 - fallback by design
                 return self.in_app_mailer
+        from satyapan.adapters.phone_alert import AlertConfig, AlertingMailer, PhoneAlerts
+
+        alerts = AlertConfig.load()
+        if alerts.enabled:  # `make demo-phone`: also buzz the approver's phone
+            return AlertingMailer(
+                self.in_app_mailer, lambda: self.master.employees, PhoneAlerts(alerts)
+            )
         return self.in_app_mailer
 
     def oob(self) -> Any:

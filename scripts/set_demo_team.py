@@ -89,6 +89,10 @@ def main(argv: list[str] | None = None) -> int:
         if value is not None and not NAME.match(value.strip()):
             ap.error(f"not a usable name: {value!r}")
     rows = build(a.you.strip(), a.boss.strip(), a.colleague.strip() if a.colleague else None)
+    if TEAM.is_file():  # keep a phone number set with `make demo-phone`
+        phones = {r["employee_id"]: r["phone_on_file"] for r in csv.DictReader(TEAM.open())}
+        for row in rows:
+            row["phone_on_file"] = phones.get(row["employee_id"], row["phone_on_file"])
     write(rows)
     you, boss, colleague = pick(rows)
     print(f"wrote {TEAM.relative_to(ROOT)}")

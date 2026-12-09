@@ -40,7 +40,8 @@
       .mark { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 999px; background: rgba(31, 181, 163, 0.12); color: var(--teal); }
       .brand-name { margin: 0; font-size: 13px; font-weight: 650; }
       .brand-sub { margin: 0; font-size: 12px; color: var(--muted); }
-      .pill { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+      .pill { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 12px; color: var(--muted); white-space: nowrap; background: var(--card); max-width: 46vw; }
+      .sound { margin-top: 14px; width: 100%; height: 44px; border-radius: 12px; border: 1px dashed var(--line); background: transparent; color: var(--muted); font-size: 14px; font-weight: 600; }
       .status { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-top: 12px; }
       .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--teal); }
       .dot.off { background: var(--coral); }
@@ -84,13 +85,14 @@
               <p class="brand-sub">Did you really ask for this?</p>
             </div>
           </div>
-          <span class="pill" id="who">For Rajesh</span>
+          <select class="pill" id="who" aria-label="Who is answering"><option>Loading…</option></select>
         </div>
 
         <div id="waiting" class="waiting">
           <svg width="56" height="56" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5 19 6v5.2c0 4.4-2.9 7.7-7 9.3-4.1-1.6-7-4.9-7-9.3V6l7-2.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" /></svg>
           <h1>No requests right now</h1>
           <p>Keep this page open. When someone at the desk is about to pay "for you", Satya will ask you here, on your own phone.</p>
+          <button class="sound" id="sound" type="button">Tap once to turn on the alert sound</button>
         </div>
 
         <div id="ask" hidden>
@@ -114,7 +116,7 @@
         <div id="result" class="result" hidden>
           <div class="icon" id="result-icon"></div>
           <h1 id="result-title"></h1>
-          <p>Priya's desk was updated. You can keep this page open for the next one.</p>
+          <p id="result-sub">The desk was updated. You can keep this page open for the next one.</p>
         </div>
 
         <div class="status">
@@ -128,14 +130,60 @@
       (function () {
         "use strict";
         var params = new URLSearchParams(window.location.search);
-        var USER = params.get("user") || "emp_rajesh";
-        var NAME = params.get("name") || "Rajesh";
+        // Who answers comes from the engine's employee directory (never a name baked into the
+        // page): ?user=<id> from the desk, else the last choice on this phone, else the CFO.
+        var USER = params.get("user") || "";
         var HEADERS = { "X-Demo-User": USER, "X-Demo-Role": "requester", "Content-Type": "application/json" };
         var TOKEN_RE = /\/oob\/([A-Za-z0-9_\-]+)/;
         var POLL_MS = 1500;
 
         var el = function (id) { return document.getElementById(id); };
-        el("who").textContent = "For " + NAME;
+
+        function remembered() { try { return localStorage.getItem("satya.oob.user") || ""; } catch (e) { return ""; } }
+        function remember(id) { try { localStorage.setItem("satya.oob.user", id); } catch (e) {} }
+
+        function setUser(id) {
+          USER = id;
+          HEADERS["X-Demo-User"] = id;
+          remember(id);
+          current = null;
+          answered = {};
+          show("waiting");
+        }
+
+        async function loadPeople() {
+          var res = await fetch("/api/employees", { cache: "no-store" });
+          if (!res.ok) throw new Error("employees " + res.status);
+          var people = (await res.json()).filter(function (e) {
+            return Array.isArray(e.roles) && e.roles.indexOf("requester") >= 0;
+          });
+          if (!people.length) throw new Error("no approvers in the directory");
+          var ids = people.map(function (e) { return e.employee_id; });
+          var pick = [USER, remembered()].filter(function (id) { return ids.indexOf(id) >= 0; })[0]
+            || (people.filter(function (e) { return String(e.title).toUpperCase() === "CFO"; })[0] || people[0]).employee_id;
+          var who = el("who");
+          who.innerHTML = "";
+          people.forEach(function (e) {
+            var o = document.createElement("option");
+            o.value = e.employee_id;
+            o.textContent = "For " + String(e.name).split(" ")[0] + (e.title ? " (" + e.title + ")" : "");
+            who.appendChild(o);
+          });
+          who.value = pick;
+          who.onchange = function () { setUser(who.value); void poll(); };
+          setUser(pick);
+        }
+
+        // Phones only play sound / vibrate after the person has touched the page once.
+        var audio = null;
+        function unlockSound() {
+          try {
+            audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+            if (audio.state === "suspended") void audio.resume();
+          } catch (e) {}
+          el("sound").textContent = "Alert sound on";
+          el("sound").disabled = true;
+        }
 
         var current = null; // { token, question, case_title, expires_at }
         var answered = {}; // token -> true
@@ -154,19 +202,22 @@
         }
 
         function buzz() {
-          try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (e) {}
+          try { if (navigator.vibrate) navigator.vibrate([220, 100, 220, 100, 220]); } catch (e) {}
           try {
-            var ctx = new (window.AudioContext || window.webkitAudioContext)();
-            [880, 1175].forEach(function (hz, i) {
+            var ctx = audio || new (window.AudioContext || window.webkitAudioContext)();
+            [880, 1175, 880, 1175].forEach(function (hz, i) {
               var o = ctx.createOscillator(); var g = ctx.createGain();
               o.frequency.value = hz; o.connect(g); g.connect(ctx.destination);
-              var t = ctx.currentTime + i * 0.16;
-              g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+              var t = ctx.currentTime + i * 0.16 + (i > 1 ? 0.25 : 0);
+              g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
               o.start(t); o.stop(t + 0.16);
             });
           } catch (e) {}
           document.title = "● Satya needs your answer";
         }
+
+        el("sound").addEventListener("click", function () { unlockSound(); buzz(); });
+        document.addEventListener("pointerdown", unlockSound, { once: true });
 
         function tick() {
           if (!current) return;
@@ -222,6 +273,8 @@
               throw new Error(detail === "TokenExpiredError" ? "This request expired. Nothing was approved." : detail === "TokenReplayError" ? "This request was already answered." : "The desk did not accept the answer (" + res.status + ").");
             }
             answered[token] = true;
+            el("result-sub").textContent = (current.maker ? current.maker + "’s desk was updated." : "The desk was updated.")
+              + " You can keep this page open for the next one.";
             current = null;
             if (countdownTimer) clearInterval(countdownTimer);
             showResult(action === "approve" ? "approved" : action === "not_requested" ? "not_requested" : "rejected");
@@ -238,6 +291,7 @@
         });
 
         async function poll() {
+          if (!USER) return;
           try {
             var inbox = await fetch("/api/oob/inbox", { headers: HEADERS, cache: "no-store" });
             if (!inbox.ok) throw new Error("inbox " + inbox.status);
@@ -254,7 +308,7 @@
               if (!res.ok) { answered[token] = true; continue; }
               var req = await res.json();
               if (req.state !== "pending") { answered[token] = true; continue; }
-              renderAsk({ token: token, question: req.question, case_title: req.case_title, expires_at: req.expires_at });
+              renderAsk({ token: token, question: req.question, case_title: req.case_title, expires_at: req.expires_at, maker: req.maker });
               break;
             }
           } catch (err) {
@@ -263,7 +317,10 @@
         }
 
         show("waiting");
-        void poll();
+        loadPeople().then(function () { void poll(); }, function () {
+          setConn(false, "Can't reach the desk. Same Wi-Fi/hotspot as the laptop?");
+          setTimeout(function () { location.reload(); }, 4000);
+        });
         setInterval(poll, POLL_MS);
       })();
     </script>
