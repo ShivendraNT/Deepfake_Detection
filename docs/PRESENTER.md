@@ -51,6 +51,8 @@ make demo-phone RESET=1                  # off
 * Without any of this, the approver page works as before: open it once (scan the QR), tap
   *Tap once to turn on the alert sound*, keep it open; it rings and vibrates when Satya asks.
 
+The whole night-before checklist (agent part + your part): [`STAGE_SETUP.md`](STAGE_SETUP.md).
+
 Then, on the presentation laptop, the day before and again an hour before:
 
 ```bash
